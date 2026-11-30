@@ -7,7 +7,11 @@ enum class TaskStatus { TODO, IN_PROGRESS, REVIEW, DONE }
  * Вкладки главного экрана. «Срочно» не хранится в задаче, а вычисляется по сроку
  * (см. [TaskRepository.isUrgent]).
  */
-enum class TaskTab { URGENT, TODO, IN_PROGRESS, REVIEW, DONE }
+/**
+ * Вкладки экранов задач. «Срочно» не хранится в задаче, а вычисляется по сроку
+ * (см. [TaskRepository.isUrgent]).
+ */
+enum class TaskTab { ALL, UNASSIGNED, URGENT, TODO, IN_PROGRESS, REVIEW, DONE }
 
 object Members {
     /** Текущий пользователь (тот, кто зарегистрировался в приложении). */

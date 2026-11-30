@@ -38,6 +38,8 @@ val Task.displayStyle: StatusStyle
 
 val TaskTab.tabTitleRes: Int
     get() = when (this) {
+        TaskTab.ALL -> R.string.nav_tasks
+        TaskTab.UNASSIGNED -> R.string.nav_todo
         TaskTab.URGENT -> R.string.tab_urgent
         TaskTab.TODO -> R.string.tab_todo
         TaskTab.IN_PROGRESS -> R.string.tab_in_progress

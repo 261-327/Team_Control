@@ -24,7 +24,7 @@ import com.example.sipi_ai.ui.tasks.TaskAdapter
 import com.example.sipi_ai.ui.tasks.style
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-
+import com.example.sipi_ai.ui.common.showStatusSheet
 /** Вкладка «Задачи»: доска из четырёх колонок или обычный список, поиск и фильтр по направлению. */
 class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
 
@@ -39,8 +39,10 @@ class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
     private val columnAdapters = TaskStatus.entries.associateWith {
         BoardCardAdapter(
             onOpen = { task -> requireContext().openTask(task.id) },
-            onMove = { task, status -> move(task, status) },
-            onDelete = { task -> confirmDelete(task) },
+            onChangeStatus = { task ->
+                requireContext().showStatusSheet(task) { status -> move(task, status) }
+            },
+            canChangeStatus = { task -> TaskRepository.canChangeStatus(task) },
         )
     }
     private val columns = mutableMapOf<TaskStatus, ViewBoardColumnBinding>()
@@ -136,6 +138,10 @@ class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
     }
 
     private fun move(task: Task, status: TaskStatus) {
+        if (!TaskRepository.canChangeStatus(task)) {
+            Snackbar.make(requireView(), R.string.board_no_permission, Snackbar.LENGTH_LONG).show()
+            return
+        }
         if (status == TaskStatus.REVIEW && task.status != TaskStatus.REVIEW) {
             requireContext().confirmTaskSubmitForReview(task) { moveConfirmed(task, status) }
             return

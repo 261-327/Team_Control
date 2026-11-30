@@ -35,6 +35,10 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name=".ui.tasks.UnassignedTasksActivity"
+            android:exported="false" />
+
+        <activity
             android:name=".ui.register.VerifyCodeActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />

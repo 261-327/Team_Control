@@ -18,6 +18,8 @@ import com.example.sipi_ai.ui.common.openTask
 import com.example.sipi_ai.ui.common.confirmTaskSubmitForReview
 import com.example.sipi_ai.util.russianPlural
 import com.google.android.material.snackbar.Snackbar
+import android.view.ViewGroup
+import androidx.core.view.updateLayoutParams
 
 class TaskFragment : Fragment(R.layout.fragment_task) {
 
@@ -33,14 +35,26 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        // На главном экране при открытии сразу показываем открытые задачи
+        if (tab == TaskTab.ALL) {
+            dashboardFilter = DashboardFilter.OPEN
+        }
         binding = FragmentTaskBinding.bind(view).apply {
             tvTabTitle.setText(tab.tabTitleRes)
+            tvTabTitle.isVisible = tab != TaskTab.UNASSIGNED
+
+            // На «К работе» заголовка нет, поэтому опускаем только счётчик задач
+            if (tab == TaskTab.UNASSIGNED) {
+                tvTaskCount.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    topMargin = (20 * resources.displayMetrics.density).toInt()
+                }
+            }
+
             recyclerViewTasks.layoutManager = LinearLayoutManager(requireContext())
             recyclerViewTasks.adapter = taskAdapter
         }
         showTasks()
     }
-
     override fun onResume() {
         super.onResume()
         showTasks()
@@ -69,7 +83,11 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
                     DashboardFilter.DONE -> task.status == TaskStatus.DONE
                 }
             }.sortedBy { it.deadlineMillis ?: Long.MAX_VALUE }
-        } ?: TaskRepository.mineIn(tab)
+        } ?: if (tab == TaskTab.UNASSIGNED) {
+            TaskRepository.unassigned().sortedBy { it.deadlineMillis ?: Long.MAX_VALUE }
+        } else {
+            TaskRepository.mineIn(tab)
+        }
         taskAdapter.submitList(tasks)
 
         binding.tvTabTitle.text = dashboardFilter?.let { filter ->

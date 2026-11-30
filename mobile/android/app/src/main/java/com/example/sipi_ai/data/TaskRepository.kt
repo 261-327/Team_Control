@@ -30,6 +30,12 @@ object TaskRepository {
 
     /** «Мои задачи» — те, где исполнитель текущий пользователь. */
     fun mine(): List<Task> = tasks.filter { it.assigneeId == Members.ME_ID }
+    fun unassigned(): List<Task> = tasks.filter { it.assigneeId == null }
+
+    fun canChangeStatus(task: Task): Boolean {
+        val project = ProjectRepository.get(task.projectId) ?: return false
+        return project.ownerId == Members.ME_ID || task.assigneeId == Members.ME_ID
+    }
 
     fun isUrgent(task: Task): Boolean {
         val deadline = task.deadlineMillis ?: return false
@@ -49,6 +55,8 @@ object TaskRepository {
     }
 
     fun belongsTo(task: Task, tab: TaskTab): Boolean = when (tab) {
+        TaskTab.ALL -> true
+        TaskTab.UNASSIGNED -> task.assigneeId == null
         TaskTab.URGENT -> isUrgent(task)
         TaskTab.TODO -> task.status == TaskStatus.TODO && !isUrgent(task)
         TaskTab.IN_PROGRESS -> task.status == TaskStatus.IN_PROGRESS && !isUrgent(task)

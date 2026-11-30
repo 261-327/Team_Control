@@ -22,6 +22,11 @@
     <string name="tab_todo">К выполнению</string>
     <string name="tab_done">Готово</string>
     <string name="nav_todo">К работе</string>
+    <string name="nav_bottom_projects">Проекты</string>
+    <string name="nav_bottom_calendar">Календарь</string>
+    <string name="nav_bottom_ai">ИИ</string>
+    <string name="board_no_permission">Статус меняет руководитель или исполнитель задачи</string>
+
 
     <string name="status_urgent">Срочно</string>
     <string name="status_in_progress">В работе</string>

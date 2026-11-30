@@ -33,18 +33,12 @@ import com.example.sipi_ai.ui.team.TeamOverviewActivity
 import com.example.sipi_ai.ui.common.showStats
 import com.example.sipi_ai.util.initials
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.example.sipi_ai.ui.tasks.UnassignedTasksActivity
 
-private data class Tab(val menuItemId: Int, val tab: TaskTab)
 
 class MainActivity : AppCompatActivity(), TaskFragment.StatsHost {
 
-    private val tabs = listOf(
-        Tab(R.id.nav_urgent, TaskTab.URGENT),
-        Tab(R.id.nav_todo, TaskTab.TODO),
-        Tab(R.id.nav_in_progress, TaskTab.IN_PROGRESS),
-        Tab(R.id.nav_review, TaskTab.REVIEW),
-        Tab(R.id.nav_done, TaskTab.DONE),
-    )
+
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var header: NavHeaderBinding
@@ -186,25 +180,39 @@ class MainActivity : AppCompatActivity(), TaskFragment.StatsHost {
     }
 
     private fun setUpTabs() {
-        binding.viewPager.adapter = TaskPagerAdapter(this, tabs.map { it.tab })
+        // Главный экран — один список «Мои задачи», листать его не нужно
+        binding.viewPager.isUserInputEnabled = false
+        binding.viewPager.adapter = TaskPagerAdapter(this, listOf(TaskTab.ALL))
 
-        binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-            override fun onPageSelected(position: Int) {
-                binding.bottomNavigationView.menu.findItem(tabs[position].menuItemId).isChecked = true
-                supportFragmentManager.fragments.filterIsInstance<TaskFragment>()
-                    .forEach { it.setDashboardFilter(null) }
-            }
-        })
+        // На главном экране ни одна кнопка нижнего меню не выделена
+        val menu = binding.bottomNavigationView.menu
+        menu.setGroupCheckable(Menu.NONE, true, false)
+        for (i in 0 until menu.size()) {
+            menu.getItem(i).isChecked = false
+        }
 
         binding.bottomNavigationView.setOnItemSelectedListener { item ->
-            supportFragmentManager.fragments.filterIsInstance<TaskFragment>()
-                .forEach { it.setDashboardFilter(null) }
-            val page = tabs.indexOfFirst { it.menuItemId == item.itemId }
-            if (page != -1) binding.viewPager.currentItem = page
-            page != -1
+            when (item.itemId) {
+                R.id.nav_bottom_projects -> {
+                    startActivity(Intent(this, ProjectsActivity::class.java))
+                    false // выделение не переключаем
+                }
+                R.id.nav_todo -> {
+                    startActivity(Intent(this, UnassignedTasksActivity::class.java))
+                    false
+                }
+                R.id.nav_bottom_calendar -> {
+                    startActivity(Intent(this, CalendarActivity::class.java))
+                    false
+                }
+                R.id.nav_bottom_ai -> {
+                    openAssistant()
+                    false
+                }
+                else -> false
+            }
         }
     }
-
     private companion object {
         const val GROUP_PROJECTS = 7001
         const val PROJECT_ITEM_BASE = 10_000
