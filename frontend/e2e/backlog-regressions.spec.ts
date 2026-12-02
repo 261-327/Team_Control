@@ -64,18 +64,17 @@ for (const width of [375, 1440]) {
     const response = await page.goto("/my-tasks");
     expect(response?.headers()["x-content-type-options"]).toBe("nosniff");
     expect(response?.headers()["x-frame-options"]).toBe("DENY");
-    await page.getByRole("button", { name: "Активные", exact: true }).click();
-    const list = page.getByRole("region", { name: /^Задачи/ });
-    await expect(list.locator(".task-row")).toHaveCount(20);
-    await expect(list.getByText("Показано 20 из 50")).toBeVisible();
+    await page.getByRole("button", { name: /^Открытые 50$/ }).click();
+    const list = page.getByRole("region", { name: "Список задач" });
+    await expect(list.locator(".desk-row")).toHaveCount(30);
     await list.getByRole("button", { name: "Показать ещё" }).click();
-    await expect(list.locator(".task-row")).toHaveCount(40);
+    await expect(list.locator(".desk-row")).toHaveCount(50);
     await page.getByLabel("Найти задачу", { exact: true }).fill("Задача 49");
-    await expect(list.locator(".task-row")).toHaveCount(1);
-    await expect(list.getByText("Задача 49", { exact: true })).toBeVisible();
+    await expect(list.locator(".desk-row")).toHaveCount(1);
+    await expect(list.locator(".desk-row").getByText("Задача 49", { exact: true })).toBeVisible();
     await page.getByLabel("Найти задачу", { exact: true }).fill("");
-    await page.getByRole("button", { name: "Завершённые", exact: true }).click();
-    await expect(list.locator(".task-row")).toHaveCount(1);
+    await page.getByRole("button", { name: /^Завершённые 1$/ }).click();
+    await expect(list.locator(".desk-row")).toHaveCount(1);
     await page.goto("/calendar");
     await page.getByLabel("Перейти к дате", { exact: true }).fill("2028-02-29");
     await expect(page.getByRole("heading", { name: /Задачи на 29 фев/ })).toBeVisible();
@@ -106,7 +105,10 @@ test("search suggests only accessible projects and help close button stays visib
   await page.locator(".project-nav-toggle").click();
   await expect(page.locator("#sidebar-projects")).toBeVisible();
   await page.setViewportSize({ width: 1440, height: 500 });
-  await page.getByRole("button", { name: /Помощь и о проекте/ }).click();
+  await page
+    .getByRole("dialog", { name: "Меню пространства" })
+    .getByRole("button", { name: /Помощь и о проекте/ })
+    .click();
   const help = page.getByRole("dialog", { name: "О Сипи" });
   await help.locator(".modal-body").evaluate((el) => {
     el.scrollTop = el.scrollHeight;
@@ -161,7 +163,9 @@ for (const width of [320, 375, 768, 1440]) {
         chat.getByRole("button", { name: "Отправить сообщение", exact: true }),
       ).toBeInViewport();
     }
-    await expect(chat.locator(".assistant-help")).not.toHaveAttribute("open", "");
+    await chat.getByRole("button", { name: "Как работает помощник" }).click();
+    await expect(page.getByRole("dialog", { name: "Как работает помощник" })).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.screenshot({
       animations: "disabled",
       path: `../docs/evidence/backlog-assistant-${width}.png`,
@@ -205,6 +209,7 @@ test("calendar and list share status colors and completed tasks are never overdu
   }
   await expect(page.locator(".calendar-task.status-done")).not.toHaveClass(/deadline-overdue/);
   await expect(page.locator(".calendar-task.status-todo")).toContainText("Просрочено");
+  await page.getByRole("button", { name: "Фильтры" }).click();
   await page.getByLabel("Срок", { exact: true }).selectOption("overdue");
   await expect(page.locator(".calendar-task.status-done")).toHaveCount(0);
   await expect(page.locator(".calendar-task")).toHaveCount(3);
@@ -226,8 +231,10 @@ for (const width of [375, 1440]) {
     db.memberships = [];
     db.tasks = [];
     await page.goto("/projects");
-    await expect(page.locator(".page-heading a[href='/projects/new']")).toHaveCount(0);
-    const create = page.locator(".project-create-placeholder");
+    const create = page
+      .getByRole("main")
+      .getByRole("link", { name: "Создать проект", exact: true });
+    await expect(create).toHaveCount(1);
     await expect(create).toBeVisible();
     await create.click();
     await expect(page).toHaveURL(/projects\/new$/);

@@ -170,6 +170,7 @@ function AssistantChat({
   } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const retryConnection = useRef<HTMLButtonElement>(null);
   const request = useRef<{
     id: string;
     text: string;
@@ -243,7 +244,7 @@ function AssistantChat({
 
   const last = turns.at(-1);
   useEffect(() => {
-    if (!loading) textarea.current?.focus({ preventScroll: true });
+    if (!loading) (textarea.current ?? retryConnection.current)?.focus({ preventScroll: true });
   }, [loading]);
   useEffect(() => {
     bottom.current?.scrollIntoView({ behavior: "instant", block: "end" });
@@ -745,7 +746,12 @@ function AssistantChat({
             {mode === "logo"
               ? "Генератор логотипов сейчас недоступен. Попробуй подключиться позже."
               : "Помощник сейчас недоступен. Попробуй подключиться ещё раз."}
-            <button type="button" disabled={busy} onClick={() => setReload((n) => n + 1)}>
+            <button
+              ref={retryConnection}
+              type="button"
+              disabled={busy}
+              onClick={() => setReload((n) => n + 1)}
+            >
               Проверить подключение
             </button>
           </div>
