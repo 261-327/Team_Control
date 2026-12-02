@@ -1,6 +1,8 @@
 import type { DataClient } from "./contracts";
 import type {
   AuthChallenge,
+  MeetingRecording,
+  MeetingRecordings,
   Database,
   Invitation,
   Project,
@@ -158,6 +160,32 @@ class HttpClient implements DataClient {
     );
     return pending;
   }
+  recordings = (projectId: string) =>
+    this.request<MeetingRecordings>(`projects/${projectId}/recordings/`);
+  recording = (id: string) => this.request<{ recording: MeetingRecording }>(`recordings/${id}/`);
+  uploadRecording = (
+    projectId: string,
+    title: string,
+    file: File,
+    onProgress: (percent: number) => void,
+    signal?: AbortSignal,
+  ) =>
+    this.upload<{ recording: MeetingRecording; snapshot?: Database }>(
+      `projects/${projectId}/recordings/upload/`,
+      { title, file },
+      onProgress,
+      signal,
+    );
+  saveTranscript = (id: string, transcript: string, revision: number) =>
+    this.request<{ recording: MeetingRecording }>(`recordings/${id}/`, "PATCH", {
+      transcript,
+      revision,
+    });
+  retryRecording = (id: string) =>
+    this.request<{ recording: MeetingRecording }>(`recordings/${id}/retry/`, "POST", {});
+  deleteRecording = async (id: string) => {
+    await this.request(`recordings/${id}/`, "DELETE");
+  };
   requestCode = (username: string, password: string) =>
     this.request<AuthChallenge>("auth/login", "POST", { username, password });
   resendCode = () => this.request<AuthChallenge>("auth/resend", "POST", {});

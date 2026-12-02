@@ -512,3 +512,30 @@ class CommentAttachment(models.Model):
 @receiver(pre_delete, sender=CommentAttachment)
 def remove_comment_attachment_file(sender, instance, **kwargs):
     delete_private_file(instance)
+
+
+class SpeechWorker(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    heartbeat = models.DateTimeField(default=timezone.now)
+
+
+class MeetingRecording(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="recordings")
+    owner = models.ForeignKey(WorkspaceUser, on_delete=models.CASCADE)
+    title = models.CharField(max_length=160)
+    file = models.FileField(upload_to="meeting-recordings/%Y/%m/", blank=True)
+    status = models.CharField(max_length=12, default="queued", db_index=True)
+    transcript = models.TextField(blank=True)
+    segments = models.JSONField(default=list)
+    duration = models.FloatField(default=0)
+    revision = models.PositiveIntegerField(default=0)
+    error = models.CharField(max_length=300, blank=True)
+    worker = models.ForeignKey(SpeechWorker, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(default=timezone.now)
+
+
+@receiver(pre_delete, sender=MeetingRecording)
+def remove_meeting_recording_file(sender, instance, **kwargs):
+    if instance.file.name:
+        delete_private_file(instance)

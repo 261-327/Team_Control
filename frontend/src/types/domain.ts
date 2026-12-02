@@ -173,3 +173,22 @@ export type NotificationItem = {
   createdAt: string;
   projectId?: string;
 };
+
+export interface MeetingRecording {
+  id: string;
+  title: string;
+  status: "queued" | "running" | "ready" | "failed";
+  createdAt: string;
+  error: string;
+  canEdit: boolean;
+  revision: number;
+  duration: number;
+  transcript?: string;
+  segments?: { start: number; end: number; text: string }[];
+}
+export interface MeetingRecordings {
+  ready: boolean;
+  maxBytes: number;
+  maxSeconds: number;
+  recordings: MeetingRecording[];
+}

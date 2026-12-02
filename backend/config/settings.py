@@ -163,6 +163,10 @@ PROJECT_MEDIA_STORAGE = os.environ.get(
     "PROJECT_MEDIA_STORAGE", "database" if SIPI_VERCEL_SERVICES else "filesystem"
 ).strip().lower()
 PROJECT_FILES_TOTAL_BYTES = 100 * 1024 * 1024
+
+# GigaAM runs in a separate long-lived process, never inside a Vercel request.
+SPEECH_ENABLED = os.environ.get("SPEECH_ENABLED", "false").lower() == "true"
+SPEECH_MODEL_PATH = os.environ.get("SPEECH_MODEL_PATH", "")
 if PROJECT_MEDIA_STORAGE not in {"filesystem", "database", "s3"}:
     raise RuntimeError("PROJECT_MEDIA_STORAGE must be filesystem, database or s3")
 

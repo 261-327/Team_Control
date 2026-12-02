@@ -28,10 +28,14 @@ const inFlight = (turn: AssistantTurn) => ["queued", "running"].includes(turn.st
 export function AssistantPanel({
   projectId,
   initialMessage,
+  initialMode,
+  initialAttachmentId,
   onClose,
 }: {
   projectId?: string;
   initialMessage?: string;
+  initialMode?: AssistantMode;
+  initialAttachmentId?: string;
   onClose: () => void;
 }) {
   const data = useReadyData();
@@ -61,6 +65,8 @@ export function AssistantPanel({
           key={`${data.sessionId}:${selectedId}:${accessKey}`}
           projectId={selectedId}
           initialMessage={initialMessage}
+          initialMode={initialMode}
+          initialAttachmentId={initialAttachmentId}
           onProjectChange={setSelectedId}
           onClose={onClose}
         />
@@ -72,11 +78,15 @@ export function AssistantPanel({
 function AssistantChat({
   projectId,
   initialMessage,
+  initialMode,
+  initialAttachmentId,
   onProjectChange,
   onClose,
 }: {
   projectId: string;
   initialMessage?: string;
+  initialMode?: AssistantMode;
+  initialAttachmentId?: string;
   onProjectChange: (id: string) => void;
   onClose: () => void;
 }) {
@@ -86,7 +96,7 @@ function AssistantChat({
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [pollError, setPollError] = useState("");
-  const [mode, setMode] = useState<AssistantMode>("chat");
+  const [mode, setMode] = useState<AssistantMode>(initialMode || "chat");
   const [message, setMessage] = useState("");
   const [promptHint, setPromptHint] = useState(initialMessage || "");
   const [files, setFiles] = useState<AssistantAttachment[]>([]);
@@ -136,7 +146,11 @@ function AssistantChat({
       .then((history) => {
         if (!active) return;
         setTurns(history.turns);
-        setFiles(history.pendingAttachments || []);
+        setFiles(
+          (history.pendingAttachments || []).filter(
+            (file) => !initialAttachmentId || file.id === initialAttachmentId,
+          ),
+        );
         setCapabilities(history.capabilities);
         setLoadError("");
       })
@@ -149,7 +163,7 @@ function AssistantChat({
     return () => {
       active = false;
     };
-  }, [projectId, reload]);
+  }, [projectId, reload, initialAttachmentId]);
 
   useEffect(() => {
     if (!pendingId) return;

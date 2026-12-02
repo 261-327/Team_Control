@@ -65,7 +65,7 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - name: Browser regressions (isolated fixtures)
-        run: npx playwright test e2e/backlog-regressions.spec.ts e2e/accessibility-regressions.spec.ts e2e/calendar-navigation.spec.ts e2e/domain.spec.ts e2e/custom-direction.spec.ts e2e/proxy-headers.spec.ts
+        run: npx playwright test e2e/backlog-regressions.spec.ts e2e/accessibility-regressions.spec.ts e2e/calendar-navigation.spec.ts e2e/domain.spec.ts e2e/custom-direction.spec.ts e2e/proxy-headers.spec.ts e2e/meetings.spec.ts
         env:
           SIPI_START_TEST_SERVER: '1'
       - uses: actions/setup-python@v5
