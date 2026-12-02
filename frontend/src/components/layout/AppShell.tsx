@@ -16,7 +16,7 @@ import { TaskForm } from "@/features/tasks/TaskForm";
 const AssistantPanel = dynamic(() =>
   import("@/features/assistant/AssistantPanel").then((module) => module.AssistantPanel),
 );
-import type { Task } from "@/types/domain";
+import type { Task, AssistantMode } from "@/types/domain";
 import { urgency } from "@/lib/format";
 import { release } from "@/lib/release";
 
@@ -31,7 +31,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [projectsExpanded, setProjectsExpanded] = useState(true);
   const [help, setHelp] = useState(false);
-  const [assistant, setAssistant] = useState<{ message?: string } | null>(null);
+  const [assistant, setAssistant] = useState<{
+    message?: string;
+    mode?: AssistantMode;
+    attachmentId?: string;
+  } | null>(null);
   const [taskForm, setTaskForm] = useState<{
     projectId?: string;
     task?: Task;
@@ -149,7 +153,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       value={{
         notify,
         openTask: (projectId, task) => setTaskForm({ projectId, task }),
-        openAssistant: (message) => setAssistant({ message }),
+        openAssistant: (message, options) => setAssistant({ message, ...options }),
       }}
     >
       <div className="app-shell">
@@ -382,6 +386,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           key={data.sessionId}
           projectId={project?.id}
           initialMessage={assistant.message}
+          initialMode={assistant.mode}
+          initialAttachmentId={assistant.attachmentId}
           onClose={() => setAssistant(null)}
         />
       )}

@@ -1,0 +1,6 @@
+# Install only on the dedicated speech worker, not Vercel's web service.
+-r requirements.txt
+av==19.0.2
+numpy==2.5.5
+sherpa-onnx==2.0.1
+faster-whisper==1.2.1
