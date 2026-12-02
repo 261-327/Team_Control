@@ -8,6 +8,13 @@ https://docs.djangoproject.com/en/5.2/howto/deployment/wsgi/
 """
 
 import os
+import sys
+from pathlib import Path
+
+# Optional inference dependencies are built into the function, never installed at runtime.
+speech_packages = Path(__file__).resolve().parent.parent / ".speech-packages"
+if speech_packages.is_dir():
+    sys.path.insert(0, str(speech_packages))
 
 from django.core.wsgi import get_wsgi_application
 

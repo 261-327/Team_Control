@@ -161,6 +161,9 @@ function Meetings({ projectId }: { projectId: string }) {
   return (
     <section className="meetings">
       <header className="meeting-heading"><h2>Встречи</h2></header>
+      {list?.dailyLimit && (
+        <p className="muted">Лимит расшифровок за 24 часа для всех проектов: {list.dailyLimit}.</p>
+      )}
       {!list && !error && <p role="status">Проверяем доступность распознавания…</p>}
       {list && !list.ready && (
         <p className="meeting-notice" role="status">
@@ -245,7 +248,7 @@ function Meetings({ projectId }: { projectId: string }) {
           Расшифровку увидит команда проекта. После обработки аудио удалится.
         </p>
         {file && <AudioPreview file={file} />}
-        {action.busy && <p role="status">Загрузка: {percent}%</p>}
+        {action.busy && <p role="status">{percent < 100 ? `Загрузка: ${percent}%` : "Запись загружена. Дожидаемся расшифровки…"}</p>}
         <Button
           disabled={!list?.ready || !file || !title.trim() || recording || starting || action.busy}
         >

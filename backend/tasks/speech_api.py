@@ -16,6 +16,9 @@ from .rate_limits import consume
 
 
 def ready():
+    if settings.SPEECH_EXECUTION == "request":
+        from .speech_request import model_ready
+        return settings.SPEECH_ENABLED and settings.PROJECT_FILE_UPLOADS_ENABLED and model_ready()
     return settings.SPEECH_ENABLED and settings.PROJECT_FILE_UPLOADS_ENABLED and SpeechWorker.objects.filter(
         heartbeat__gte=timezone.now() - timedelta(seconds=45)
     ).exists()
@@ -66,6 +69,7 @@ def recordings(request, project_id):
     expire()
     return {
         "ready": ready(), "maxBytes": MAX_FILE_BYTES, "maxSeconds": 600,
+        "dailyLimit": settings.SPEECH_REQUEST_DAILY_LIMIT if settings.SPEECH_EXECUTION == "request" else None,
         "recordings": [item_json(i, request.user) for i in
                        MeetingRecording.objects.filter(project=project).select_related("project").order_by("-created_at")[:100]],
     }
@@ -104,6 +108,10 @@ def upload(request, project_id):
             if item.file.name:
                 item.file.storage.delete(item.file.name)
             raise
+    if settings.SPEECH_EXECUTION == "request":
+        from .speech_request import process_in_request
+        process_in_request(item)
+        item = get_object_or_404(MeetingRecording.objects.select_related("project"), pk=item.pk)
     return {"recording": item_json(item, request.user, True)}
 
 
@@ -150,4 +158,8 @@ def retry(request, recording_id):
         item.status, item.error, item.worker = "queued", "", None
         item.created_at = timezone.now()
         item.save(update_fields=["status", "error", "worker", "created_at"])
-        return {"recording": item_json(item, request.user, True)}
+    if settings.SPEECH_EXECUTION == "request":
+        from .speech_request import process_in_request
+        process_in_request(item)
+        item = get_object_or_404(MeetingRecording.objects.select_related("project"), pk=item.pk)
+    return {"recording": item_json(item, request.user, True)}
