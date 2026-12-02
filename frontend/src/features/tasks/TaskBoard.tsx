@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { useStoredInterfaceValue } from "@/lib/use-preference";
 import type { DragEvent } from "react";
 import { useReadyData } from "@/providers/DataProvider";
 import { useUi } from "@/providers/UiContext";
@@ -29,6 +30,21 @@ export function TaskBoard({
   const ui = useUi();
   const action = useAction();
   const project = data.projects.find((p) => p.id === projectId)!;
+  const [storedWidths, saveWidths] = useStoredInterfaceValue(`column-widths-${data.sessionId}-${projectId}`, "{}");
+  const widths: Record<string, number> = {};
+  try {
+    for (const [id, width] of Object.entries(JSON.parse(storedWidths))) {
+      if (typeof width === "number" && width >= 200 && width <= 640) widths[id] = width;
+    }
+  } catch { /* Use automatic widths when a preference cannot be read. */ }
+  const [resize, setResize] = useState<{ id: Status; width: number; start: number; x: number } | null>(null);
+  const clampWidth = (width: number) => Math.round(Math.max(200, Math.min(640, width)));
+  const setWidth = (id: Status, width?: number) => {
+    const next = { ...widths };
+    if (width === undefined) delete next[id];
+    else next[id] = clampWidth(width);
+    saveWidths(JSON.stringify(next));
+  };
   const manage = canManage(data, projectId);
   const [dragging, setDragging] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState("");
@@ -95,7 +111,10 @@ export function TaskBoard({
         <div
           className="task-board"
           aria-busy={action.busy}
-          style={{ gridTemplateColumns: `repeat(${project.columns.length}, minmax(226px, 1fr))` }}
+          style={{ gridTemplateColumns: project.columns.map(col => {
+            const width = resize?.id === col.id ? resize.width : widths[col.id];
+            return width ? `${width}px` : "minmax(226px, 1fr)";
+          }).join(" ") }}
         >
           {project.columns.map((col) => {
             const items = tasks
@@ -113,6 +132,35 @@ export function TaskBoard({
                 onDragOver={(event) => dragOver(event, col.id)}
                 onDrop={(event) => drop(event, col.id)}
               >
+                <button
+                  type="button"
+                  className="column-resizer"
+                  aria-label={`Ширина колонки «${col.name}»`}
+                  title="Потяните или используйте стрелки. Двойной щелчок или Home — автоширина."
+                  onPointerDown={(e) => {
+                    if (e.button !== 0) return;
+                    const start = e.currentTarget.parentElement!.getBoundingClientRect().width;
+                    e.currentTarget.setPointerCapture(e.pointerId);
+                    setResize({ id: col.id, start, x: e.clientX, width: start });
+                  }}
+                  onPointerMove={(e) => {
+                    if (resize?.id === col.id) setResize({ ...resize, width: clampWidth(resize.start + e.clientX - resize.x) });
+                  }}
+                  onPointerUp={(e) => {
+                    if (resize?.id === col.id && e.clientX !== resize.x) setWidth(col.id, resize.start + e.clientX - resize.x);
+                    setResize(null);
+                  }}
+                  onPointerCancel={() => setResize(null)}
+                  onDoubleClick={() => setWidth(col.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Home") setWidth(col.id);
+                    else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                      const width = e.currentTarget.parentElement!.getBoundingClientRect().width;
+                      setWidth(col.id, width + (e.key === "ArrowRight" ? 16 : -16));
+                    } else return;
+                    e.preventDefault();
+                  }}
+                />
                 <header>
                   <div>
                     <span className={`column-marker status-${col.id}`}>
@@ -271,11 +319,13 @@ function BoardCard({
       onDrop={onDrop}
     >
       <div className="task-card-top">
-        <span
-          className={`tag tag-${task.tag === "Дизайн" ? "lilac" : task.tag === "Бэкенд" ? "blue" : task.tag === "Аналитика" ? "sand" : "sage"}`}
-        >
-          {task.tag}
-        </span>
+        {task.tag && (
+          <span
+            className={`tag tag-${task.tag === "Дизайн" ? "lilac" : task.tag === "Бэкенд" ? "blue" : task.tag === "Аналитика" ? "sand" : "sage"}`}
+          >
+            {task.tag}
+          </span>
+        )}
         {targets.length ? (
           <details
             ref={menu}

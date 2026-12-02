@@ -108,6 +108,7 @@ export function NotificationsBell({ attention }: { attention: Task[] }) {
       <button
         type="button"
         className="notification-button icon-button"
+        title="Уведомления"
         aria-label={`Уведомления: ${count}`}
         aria-haspopup="dialog"
         onClick={() => {
@@ -116,7 +117,7 @@ export function NotificationsBell({ attention }: { attention: Task[] }) {
           void load();
         }}
       >
-        <Icon name="bell" size={20} />
+        <Icon name="bell" size={20} /><span className="rail-secondary-label">Уведомления</span>
         {count > 0 && <span className="notification-badge">{count > 99 ? "99+" : count}</span>}
       </button>
       {open && (

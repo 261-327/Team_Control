@@ -25,13 +25,49 @@ const modes: { id: AssistantMode; label: string; icon: string }[] = [
 ];
 const inFlight = (turn: AssistantTurn) => ["queued", "running"].includes(turn.status);
 
+function ResizeHandle({ horizontal }: { horizontal?: boolean }) {
+  const start = useRef<{ coordinate: number; size: number } | null>(null);
+  const label = horizontal ? "Ширина панели" : "Высота области ввода";
+  const target = (element: HTMLElement) => horizontal
+    ? element.closest<HTMLElement>(".sheet")!
+    : element.nextElementSibling as HTMLElement;
+  const size = (element: HTMLElement) => horizontal ? element.offsetWidth : element.offsetHeight;
+  const resize = (element: HTMLElement, value: number) => {
+    const maximum = horizontal ? window.innerWidth : element.parentElement!.clientHeight * .65;
+    element.style.setProperty(horizontal ? "--ai-width" : "--ai-height",
+      Math.min(maximum, Math.max(horizontal ? 320 : 100, value)) + "px");
+  };
+  return <button type="button" className={horizontal ? "ai-width-handle" : "ai-height-handle"}
+    aria-label={label} title={label + " · потяните или используйте стрелки"}
+    onPointerDown={e => {
+      if (e.button !== 0) return;
+      start.current = { coordinate: horizontal ? e.clientX : e.clientY, size: size(target(e.currentTarget)) };
+      e.currentTarget.setPointerCapture(e.pointerId);
+    }}
+    onPointerMove={e => {
+      if (start.current) resize(target(e.currentTarget), start.current.size + start.current.coordinate - (horizontal ? e.clientX : e.clientY));
+    }}
+    onLostPointerCapture={() => { start.current = null; }}
+    onKeyDown={e => {
+      const direction = horizontal ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
+      if (!direction.includes(e.key)) return;
+      e.preventDefault();
+      const element = target(e.currentTarget);
+      resize(element, size(element) + (e.key === direction[0] ? 24 : -24));
+    }} />;
+}
+
 export function AssistantPanel({
   projectId,
   initialMessage,
+  initialMode,
+  initialAttachmentId,
   onClose,
 }: {
   projectId?: string;
   initialMessage?: string;
+  initialMode?: AssistantMode;
+  initialAttachmentId?: string;
   onClose: () => void;
 }) {
   const data = useReadyData();
@@ -49,6 +85,7 @@ export function AssistantPanel({
       sheet
       focusSelector="#assistant-message"
     >
+      <ResizeHandle horizontal />
       {unavailable ? (
         <div role="status">
           <p>Доступ к проекту изменился. Выбери другой контекст помощника.</p>
@@ -61,6 +98,8 @@ export function AssistantPanel({
           key={`${data.sessionId}:${selectedId}:${accessKey}`}
           projectId={selectedId}
           initialMessage={initialMessage}
+          initialMode={initialMode}
+          initialAttachmentId={initialAttachmentId}
           onProjectChange={setSelectedId}
           onClose={onClose}
         />
@@ -72,21 +111,26 @@ export function AssistantPanel({
 function AssistantChat({
   projectId,
   initialMessage,
+  initialMode,
+  initialAttachmentId,
   onProjectChange,
   onClose,
 }: {
   projectId: string;
   initialMessage?: string;
+  initialMode?: AssistantMode;
+  initialAttachmentId?: string;
   onProjectChange: (id: string) => void;
   onClose: () => void;
 }) {
   const data = useReadyData();
+  const [helpOpen, setHelpOpen] = useState(false);
   const [turns, setTurns] = useState<AssistantTurn[]>([]);
   const [capabilities, setCapabilities] = useState<AssistantHistory["capabilities"] | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [pollError, setPollError] = useState("");
-  const [mode, setMode] = useState<AssistantMode>("chat");
+  const [mode, setMode] = useState<AssistantMode>(initialMode || "chat");
   const [message, setMessage] = useState("");
   const [promptHint, setPromptHint] = useState(initialMessage || "");
   const [files, setFiles] = useState<AssistantAttachment[]>([]);
@@ -136,7 +180,11 @@ function AssistantChat({
       .then((history) => {
         if (!active) return;
         setTurns(history.turns);
-        setFiles(history.pendingAttachments || []);
+        setFiles(
+          (history.pendingAttachments || []).filter(
+            (file) => !initialAttachmentId || file.id === initialAttachmentId,
+          ),
+        );
         setCapabilities(history.capabilities);
         setLoadError("");
       })
@@ -149,7 +197,7 @@ function AssistantChat({
     return () => {
       active = false;
     };
-  }, [projectId, reload]);
+  }, [projectId, reload, initialAttachmentId]);
 
   useEffect(() => {
     if (!pendingId) return;
@@ -301,24 +349,12 @@ function AssistantChat({
           type="button"
           className="icon-button"
           aria-label="Очистить историю помощника"
+          title="Очистить переписку в выбранном контексте"
           disabled={busy || (!turns.length && !files.length)}
           onClick={() => setClearOpen(true)}
         >
           <Icon name="trash" size={17} />
         </button>
-      </div>
-      <div className="assistant-mode-note">
-        <span className={capabilities?.chatReady ? "live-dot" : "assistant-offline-dot"} />
-        <strong>
-          {loading
-            ? "Подключение…"
-            : capabilities?.chatReady
-              ? "Помощник готов"
-              : "Помощник недоступен"}
-        </strong>
-        <span>
-          {capabilities ? (capabilities.local ? "Локальная модель" : "Облачная модель") : ""}
-        </span>
       </div>
       <div className="assistant-messages" aria-busy={loading}>
         <FormError error={loadError} />
@@ -563,6 +599,7 @@ function AssistantChat({
         <FormError error={pollError} />
         <div ref={bottom} />
       </div>
+      <ResizeHandle />
       <div className="assistant-composer">
         <div className="assistant-modes" role="group" aria-label="Режим помощника">
           {modes.map((m) => (
@@ -581,16 +618,7 @@ function AssistantChat({
             </button>
           ))}
         </div>
-        {!loading && !ready && !loadError && (
-          <div className="assistant-setup-note" role="status">
-            {mode === "logo"
-              ? "Генератор логотипов сейчас недоступен. Попробуй подключиться позже."
-              : "Помощник сейчас недоступен. Попробуй подключиться ещё раз."}
-            <button type="button" disabled={busy} onClick={() => setReload((n) => n + 1)}>
-              Проверить подключение
-            </button>
-          </div>
-        )}
+        {ready && <>
         {mode === "tasks" && !projectId && (
           <p className="assistant-hint">
             Выбери проект в поле «Контекст», чтобы подготовить задачи.
@@ -681,9 +709,20 @@ function AssistantChat({
             {action.busy ? <span className="spinner" /> : <Icon name="arrow" size={20} />}
           </button>
         </form>
+        </>}
+        {!loading && !ready && !loadError && (
+          <div className="assistant-setup-note" role="status">
+            {mode === "logo"
+              ? "Генератор логотипов сейчас недоступен. Попробуй подключиться позже."
+              : "Помощник сейчас недоступен. Попробуй подключиться ещё раз."}
+            <button type="button" disabled={busy} onClick={() => setReload((n) => n + 1)}>
+              Проверить подключение
+            </button>
+          </div>
+        )}
         <div className="assistant-composer-footer">
-          <span>Enter — отправить · Shift+Enter — новая строка</span>
-          <span>{message.length}/4000</span>
+          <button type="button" className="icon-button" aria-label="Как работает помощник" title="Как работает помощник" onClick={() => setHelpOpen(true)}><Icon name="help" size={18} /></button>
+          {ready && <span>{message.length}/4000</span>}
         </div>
         {!!files.length && (
           <p className="assistant-file-hint">
@@ -692,8 +731,8 @@ function AssistantChat({
             используется ограниченный фрагмент текста.
           </p>
         )}
-        <details className="assistant-help">
-          <summary>Как работает помощник и обработка данных</summary>
+      </div>
+      {helpOpen && <Modal title="Как работает помощник" onClose={() => setHelpOpen(false)}>
           <p className="assistant-disclaimer">
             <Icon name="sparkles" size={11} />
             По просьбе «создай» помощник сразу добавит проект или задачи.
@@ -704,8 +743,7 @@ function AssistantChat({
               Для ответа Cloudflare получает сообщение и часть данных доступных тебе проектов.
             </p>
           )}
-        </details>
-      </div>
+      </Modal>}
       {deletingMessage && (
         <ConfirmDialog
           title="Удалить сообщение и ответ?"

@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-29T20:42:15.118761+00:00",
+  "title": "Design System: Сипи · Передовица",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Графит",
+        "canonical": "#141414",
+        "tonalRamp": [
+          "oklch(from #141414 15% c h)",
+          "oklch(from #141414 26% c h)",
+          "oklch(from #141414 38% c h)",
+          "oklch(from #141414 49% c h)",
+          "oklch(from #141414 61% c h)",
+          "oklch(from #141414 72% c h)",
+          "oklch(from #141414 84% c h)",
+          "oklch(from #141414 95% c h)"
+        ]
+      },
+      "on-primary": {
+        "role": "neutral",
+        "displayName": "Текст на графите",
+        "canonical": "#FFFEFA",
+        "tonalRamp": [
+          "oklch(from #FFFEFA 15% c h)",
+          "oklch(from #FFFEFA 26% c h)",
+          "oklch(from #FFFEFA 38% c h)",
+          "oklch(from #FFFEFA 49% c h)",
+          "oklch(from #FFFEFA 61% c h)",
+          "oklch(from #FFFEFA 72% c h)",
+          "oklch(from #FFFEFA 84% c h)",
+          "oklch(from #FFFEFA 95% c h)"
+        ]
+      },
+      "accent": {
+        "role": "accent",
+        "displayName": "Солнечный жёлтый",
+        "canonical": "#FACC15",
+        "tonalRamp": [
+          "oklch(from #FACC15 15% c h)",
+          "oklch(from #FACC15 26% c h)",
+          "oklch(from #FACC15 38% c h)",
+          "oklch(from #FACC15 49% c h)",
+          "oklch(from #FACC15 61% c h)",
+          "oklch(from #FACC15 72% c h)",
+          "oklch(from #FACC15 84% c h)",
+          "oklch(from #FACC15 95% c h)"
+        ]
+      },
+      "attention": {
+        "role": "neutral",
+        "displayName": "Подложка предупреждения",
+        "canonical": "#FFF3B8",
+        "tonalRamp": [
+          "oklch(from #FFF3B8 15% c h)",
+          "oklch(from #FFF3B8 26% c h)",
+          "oklch(from #FFF3B8 38% c h)",
+          "oklch(from #FFF3B8 49% c h)",
+          "oklch(from #FFF3B8 61% c h)",
+          "oklch(from #FFF3B8 72% c h)",
+          "oklch(from #FFF3B8 84% c h)",
+          "oklch(from #FFF3B8 95% c h)"
+        ]
+      },
+      "attention-text": {
+        "role": "neutral",
+        "displayName": "Текст предупреждения",
+        "canonical": "#554100",
+        "tonalRamp": [
+          "oklch(from #554100 15% c h)",
+          "oklch(from #554100 26% c h)",
+          "oklch(from #554100 38% c h)",
+          "oklch(from #554100 49% c h)",
+          "oklch(from #554100 61% c h)",
+          "oklch(from #554100 72% c h)",
+          "oklch(from #554100 84% c h)",
+          "oklch(from #554100 95% c h)"
+        ]
+      },
+      "canvas": {
+        "role": "neutral",
+        "displayName": "Тёплая бумага",
+        "canonical": "#F7F5F0",
+        "tonalRamp": [
+          "oklch(from #F7F5F0 15% c h)",
+          "oklch(from #F7F5F0 26% c h)",
+          "oklch(from #F7F5F0 38% c h)",
+          "oklch(from #F7F5F0 49% c h)",
+          "oklch(from #F7F5F0 61% c h)",
+          "oklch(from #F7F5F0 72% c h)",
+          "oklch(from #F7F5F0 84% c h)",
+          "oklch(from #F7F5F0 95% c h)"
+        ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "Карточка",
+        "canonical": "#FFFEFA",
+        "tonalRamp": [
+          "oklch(from #FFFEFA 15% c h)",
+          "oklch(from #FFFEFA 26% c h)",
+          "oklch(from #FFFEFA 38% c h)",
+          "oklch(from #FFFEFA 49% c h)",
+          "oklch(from #FFFEFA 61% c h)",
+          "oklch(from #FFFEFA 72% c h)",
+          "oklch(from #FFFEFA 84% c h)",
+          "oklch(from #FFFEFA 95% c h)"
+        ]
+      },
+      "subtle": {
+        "role": "neutral",
+        "displayName": "Вторичный фон",
+        "canonical": "#EFEDE5",
+        "tonalRamp": [
+          "oklch(from #EFEDE5 15% c h)",
+          "oklch(from #EFEDE5 26% c h)",
+          "oklch(from #EFEDE5 38% c h)",
+          "oklch(from #EFEDE5 49% c h)",
+          "oklch(from #EFEDE5 61% c h)",
+          "oklch(from #EFEDE5 72% c h)",
+          "oklch(from #EFEDE5 84% c h)",
+          "oklch(from #EFEDE5 95% c h)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Вторичный текст",
+        "canonical": "#625F55",
+        "tonalRamp": [
+          "oklch(from #625F55 15% c h)",
+          "oklch(from #625F55 26% c h)",
+          "oklch(from #625F55 38% c h)",
+          "oklch(from #625F55 49% c h)",
+          "oklch(from #625F55 61% c h)",
+          "oklch(from #625F55 72% c h)",
+          "oklch(from #625F55 84% c h)",
+          "oklch(from #625F55 95% c h)"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "Разделитель",
+        "canonical": "#DCD8CC",
+        "tonalRamp": [
+          "oklch(from #DCD8CC 15% c h)",
+          "oklch(from #DCD8CC 26% c h)",
+          "oklch(from #DCD8CC 38% c h)",
+          "oklch(from #DCD8CC 49% c h)",
+          "oklch(from #DCD8CC 61% c h)",
+          "oklch(from #DCD8CC 72% c h)",
+          "oklch(from #DCD8CC 84% c h)",
+          "oklch(from #DCD8CC 95% c h)"
+        ]
+      },
+      "control-line": {
+        "role": "neutral",
+        "displayName": "Граница поля",
+        "canonical": "#AAA598",
+        "tonalRamp": [
+          "oklch(from #AAA598 15% c h)",
+          "oklch(from #AAA598 26% c h)",
+          "oklch(from #AAA598 38% c h)",
+          "oklch(from #AAA598 49% c h)",
+          "oklch(from #AAA598 61% c h)",
+          "oklch(from #AAA598 72% c h)",
+          "oklch(from #AAA598 84% c h)",
+          "oklch(from #AAA598 95% c h)"
+        ]
+      },
+      "focus": {
+        "role": "neutral",
+        "displayName": "Контур фокуса",
+        "canonical": "#816400",
+        "tonalRamp": [
+          "oklch(from #816400 15% c h)",
+          "oklch(from #816400 26% c h)",
+          "oklch(from #816400 38% c h)",
+          "oklch(from #816400 49% c h)",
+          "oklch(from #816400 61% c h)",
+          "oklch(from #816400 72% c h)",
+          "oklch(from #816400 84% c h)",
+          "oklch(from #816400 95% c h)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Страница",
+        "purpose": "Название страницы"
+      },
+      "section": {
+        "displayName": "Раздел",
+        "purpose": "Название крупного раздела"
+      },
+      "body": {
+        "displayName": "Основной текст",
+        "purpose": "Текст и данные"
+      },
+      "control": {
+        "displayName": "Управление",
+        "purpose": "Кнопки и навигация"
+      }
+    },
+    "motion": [
+      {
+        "name": "row-hover",
+        "value": "160ms",
+        "purpose": "Смена фона и границы строк"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "header-menu",
+        "value": "980px"
+      },
+      {
+        "name": "edition-stack",
+        "value": "680px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Основное действие",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Создание и сохранение.",
+      "html": "<button class=\"ds-primary\">Сохранить</button>",
+      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border-radius:var(--radius-control,0px);font-size:14px;font-weight:650;cursor:pointer;transition:background-color 140ms;font-family:var(--font-sans,Manrope,Arial,sans-serif);background:var(--action,#141414);border:1px solid var(--action,#141414);color:var(--on-action,#fffefa)}.ds-primary:hover,.ds-primary:active{background:var(--action-hover,#373630)}.ds-primary:focus-visible{outline:2px solid var(--focus,#816400);outline-offset:-2px;box-shadow:none}"
+    },
+    {
+      "name": "Вторичное действие",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Дополнительная команда рядом с основной.",
+      "html": "<button class=\"ds-secondary\">Фильтры</button>",
+      "css": ".ds-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border-radius:var(--radius-control,0px);font-size:14px;font-weight:650;cursor:pointer;transition:background-color 140ms;font-family:var(--font-sans,Manrope,Arial,sans-serif);background:var(--surface,#fffefa);color:var(--text,#141414);border:1px solid var(--control-line,#aaa598)}.ds-secondary:hover,.ds-secondary:active{background:var(--surface-soft,#efede5)}.ds-secondary:focus-visible{outline:2px solid var(--focus,#816400);outline-offset:-2px;box-shadow:none}"
+    },
+    {
+      "name": "Поле",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Видимая метка над полем формы. В тёмной теме фон поля использует --surface-soft, подсказка — --muted.",
+      "html": "<label class=\"ds-field\">Название проекта<input class=\"ds-input\" placeholder=\"Название\"></label>",
+      "css": ".ds-field{font-family:var(--font-sans,Manrope,Arial,sans-serif);display:grid;gap:8px;font-size:14px;font-weight:650;color:var(--text,#141414)}.ds-input{font-family:var(--font-sans,Manrope,Arial,sans-serif);background:var(--surface,#fffefa);color:var(--text,#141414);padding:10px 12px;border-radius:var(--radius-control,0px);border:1px solid var(--control-line,#aaa598);font-size:14px}:root[data-theme=dark] .ds-input{background:var(--surface-soft)}.ds-input::placeholder{color:var(--muted,#625f55)}.ds-input:focus-visible{outline:2px solid var(--focus,#816400);outline-offset:-2px;box-shadow:none}"
+    },
+    {
+      "name": "Текущий раздел",
+      "kind": "nav",
+      "refersTo": "navigation-current",
+      "description": "Текущий раздел в верхней шапке.",
+      "html": "<a class=\"ds-nav\" href=\"#tasks\" aria-current=\"page\">Мои задачи</a>",
+      "css": ".ds-nav{display:inline-block;background:var(--accent,#facc15);color:#141414;padding:9px 15px;font:750 1rem var(--font-sans,Manrope,sans-serif);text-decoration:none}.ds-nav:focus-visible{outline:2px solid var(--focus,#816400);outline-offset:2px}"
+    },
+    {
+      "name": "Счётчик",
+      "kind": "chip",
+      "refersTo": "count",
+      "description": "Число рядом с заголовком списка.",
+      "html": "<span class=\"ds-count\">6</span>",
+      "css": ".ds-count{font-family:var(--font-sans,Manrope,Arial,sans-serif);display:inline-grid;place-items:center;font-size:12px;font-weight:650;line-height:1.5;min-width:24px;color:var(--muted,#625f55);background:var(--surface-soft,#efede5);border-radius:var(--radius-control,0px)}"
+    },
+    {
+      "name": "Рабочая панель",
+      "kind": "card",
+      "refersTo": "panel",
+      "description": "Общий контейнер списка или календаря.",
+      "html": "<section class=\"ds-panel\"><h2>Ближайшие сроки</h2><p>На эту неделю дедлайнов нет.</p></section>",
+      "css": ".ds-panel{color:var(--text,#141414);background:var(--surface,#fffefa);border:1px solid var(--line,#dcd8cc);border-radius:var(--radius-panel,0px);padding:20px}.ds-panel h2{font:700 clamp(2rem,3.3vw,3.375rem)/1.05 var(--display,\"PT Serif\",Georgia,serif);letter-spacing:-.025em;margin:0}.ds-panel p{font-family:var(--font-sans,Manrope,Arial,sans-serif);color:var(--muted,#625f55);font-size:14px;margin:12px 0 0}"
+    },
+    {
+      "name": "Ведущая задача",
+      "kind": "card",
+      "refersTo": "lead",
+      "description": "Срок, название и переход к записи.",
+      "html": "<article class=\"ds-lead\"><span>Просрочено · 17 окт.</span><h2>Описать пользовательские сценарии</h2><a href=\"#task\">Открыть задачу →</a></article>",
+      "css": ".ds-lead{background:#141414;color:#f7f5f0;padding:24px}.ds-lead h2{font:700 2.5rem/1.08 var(--display,\"PT Serif\",Georgia,serif);margin:24px 0}.ds-lead span{background:#facc15;color:#141414;padding:5px 10px}.ds-lead a{color:#facc15}.ds-lead a:hover{text-decoration:underline}.ds-lead a:focus-visible{outline:2px solid #facc15}"
+    },
+    {
+      "name": "Строка срока",
+      "kind": "custom",
+      "refersTo": "agenda-row",
+      "description": "Дата и задача образуют одну ссылку.",
+      "html": "<a class=\"ds-date\" href=\"#task\"><b>19 окт.</b><span>Собрать карту кампуса</span>→</a>",
+      "css": ".ds-date{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--control-line,#aaa598);color:var(--text,#141414);text-decoration:none}.ds-date b{font:700 1.75rem var(--display,\"PT Serif\",Georgia,serif)}.ds-date span{flex:1}.ds-date:hover{background:var(--surface-soft,#efede5)}.ds-date:focus-visible{outline:2px solid var(--focus,#816400)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Передовица",
+    "overview": "Каждая рабочая страница отвечает на один вопрос первым крупным блоком. На «Моих задачах» это ближайшее обязательство, в обзоре команд — результат для проверки, в карточке задачи — доступный следующий шаг. Полный список, фильтры и подробности идут следом.",
+    "keyCharacteristics": [
+      "Единая горизонтальная навигация освобождает ширину для рабочих данных.",
+      "Угольный блок на кремовом фоне выделяет главное обязательство.",
+      "Жёлтая метка и глагол действия показывают, что можно сделать с записью."
+    ],
+    "rules": [
+      {
+        "name": "Правило акцента",
+        "body": "Используйте жёлтый для текущего раздела, срока в фокусе и главного триггера в заголовке страницы. Внутри угольного блока действие можно показать жёлтой текстовой ссылкой. На жёлтой поверхности текст угольный. Заполнение канбана, ошибки, роли и статусы продолжают использовать смысловые цвета, иконки и подписи.",
+        "section": "colors"
+      },
+      {
+        "name": "Правило масштаба",
+        "body": "Для заголовков, ключевых дат и крупных чисел используйте локальный PT Serif Bold. Ведущая задача на большом экране набирается в диапазоне 40–76px, подпись проекта и действие остаются в Manrope. На телефоне уменьшайте кегль ведущей задачи и разрешайте перенос длинных русских слов.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Выбирайте ведущую запись из доступных пользователю данных.",
+      "Сохраняйте один очевидный переход от ведущей записи к действию.",
+      "Проверяйте заголовки с длинными именами и пустые состояния на телефоне."
+    ],
+    "donts": [
+      "Декоративных сводок с придуманными числами.",
+      "Дублирования основной навигации в шапке и в боковой панели.",
+      "Крупной антиквы в полях ввода и служебных подписях."
+    ]
+  }
+}

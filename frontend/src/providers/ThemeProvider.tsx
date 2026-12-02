@@ -10,6 +10,8 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { useInterfacePreference } from "@/lib/use-preference";
+
 export type ThemePreference = "light" | "dark" | "system";
 
 type ThemeContextValue = {
@@ -56,6 +58,11 @@ function getResolvedTheme(theme: ThemePreference): "light" | "dark" {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [rounded] = useInterfacePreference("rounded");
+  useEffect(() => {
+    document.documentElement.dataset.shape = rounded ? "rounded" : "sharp";
+  }, [rounded]);
+
   const theme = useSyncExternalStore<ThemePreference>(
     subscribeToTheme,
     getStoredTheme,

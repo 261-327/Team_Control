@@ -36,6 +36,25 @@ class APITests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         return response.json()['task']['id']
 
+    def test_remove_stage_keeps_tasks_and_enforces_capacity_and_permissions(self):
+        source = Column.objects.create(board=self.board, name='Дополнительный этап', position=4)
+        task_id = self.create_task()
+        Task.objects.filter(pk=task_id).update(column=source)
+        self.create_task()
+        target = self.board.columns.get(workflow_status='todo')
+        target.max_tasks = 1
+        target.save()
+        route = f'projects/{self.project.pk}/columns/column_{source.pk}/remove'
+        self.client.force_login(self.member)
+        self.assertEqual(self.call(route, {'target': 'todo'}).status_code, 403)
+        self.client.force_login(self.owner)
+        self.assertEqual(self.call(route, {'target': 'todo'}).status_code, 409)
+        self.assertEqual(Task.objects.get(pk=task_id).column_id, source.pk)
+        self.assertEqual(self.call(route, {'target': 'in_progress'}).status_code, 200)
+        self.assertFalse(Column.objects.filter(pk=source.pk).exists())
+        self.assertEqual(Task.objects.get(pk=task_id).column.workflow_status, 'in_progress')
+        self.assertEqual(self.call(f'projects/{self.project.pk}/columns/todo/remove').status_code, 400)
+
     def test_snapshot_is_real_scoped_and_anonymous_has_no_data(self):
         self.create_task()
         data = self.client.get('/api/bootstrap/').json()

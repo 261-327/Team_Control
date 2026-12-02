@@ -100,6 +100,7 @@ test("search suggests only accessible projects and help close button stays visib
   await dialog.getByLabel("Поиск проектов и задач").fill("ничегонет");
   await expect(dialog.getByText("Ничего не нашлось")).toBeVisible();
   await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Открыть меню" }).click();
   await page.locator(".project-nav-toggle").click();
   await expect(page.locator("#sidebar-projects")).toBeHidden();
   await page.locator(".project-nav-toggle").click();

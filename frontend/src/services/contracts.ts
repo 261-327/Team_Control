@@ -1,5 +1,7 @@
 import type {
   AssistantMode,
+  MeetingRecording,
+  MeetingRecordings,
   AssistantAttachment,
   AssistantDraft,
   AssistantTurn,
@@ -18,6 +20,22 @@ import type {
 
 /** Session-authenticated Django API boundary. */
 export interface DataClient {
+  recordings(projectId: string): Promise<MeetingRecordings>;
+  recording(id: string): Promise<{ recording: MeetingRecording }>;
+  uploadRecording(
+    projectId: string,
+    title: string,
+    file: File,
+    onProgress: (percent: number) => void,
+    signal?: AbortSignal,
+  ): Promise<{ recording: MeetingRecording }>;
+  saveTranscript(
+    id: string,
+    transcript: string,
+    revision: number,
+  ): Promise<{ recording: MeetingRecording }>;
+  retryRecording(id: string): Promise<{ recording: MeetingRecording }>;
+  deleteRecording(id: string): Promise<void>;
   subscribe(listener: () => void): () => void;
   getSnapshot(): Snapshot | null;
   initialize(): void;
@@ -115,6 +133,7 @@ export interface DataClient {
     signal?: AbortSignal,
   ): Promise<AssistantAttachment>;
   deleteAssistantAttachment(id: string): Promise<void>;
+  removeColumn(projectId: string, id: Status, target: string): Promise<void>;
   updateColumn(projectId: string, id: Status, name: string, limit: number): Promise<void>;
   assistantHistory(projectId?: string): Promise<AssistantHistory>;
   clearAssistantHistory(projectId?: string): Promise<void>;

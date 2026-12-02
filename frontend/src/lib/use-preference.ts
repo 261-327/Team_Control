@@ -42,3 +42,52 @@ export function useBoardPreference() {
     },
   ] as const;
 }
+
+const interfaceFallback = new Map<string, string>();
+
+export function useStoredInterfaceValue(key: string, initial: string) {
+  const storageKey = "sipi-interface-" + key;
+  const value = useSyncExternalStore(subscribe, () => {
+    if (interfaceFallback.has(key)) return interfaceFallback.get(key)!;
+    try {
+      return localStorage.getItem(storageKey) ?? initial;
+    } catch {
+      return initial;
+    }
+  }, () => initial);
+  return [value, (next: string) => {
+    try {
+      localStorage.setItem(storageKey, next);
+      interfaceFallback.delete(key);
+    } catch {
+      interfaceFallback.set(key, next);
+    }
+    window.dispatchEvent(new Event(eventName));
+  }] as const;
+}
+
+export function useInterfacePreference(key: "sidebar" | "compact" | "rounded" | "rail-collapsed") {
+  const [value, setValue] = useStoredInterfaceValue(key, "false");
+  return [value === "true", (next: boolean) => setValue(String(next))] as const;
+}
+
+export function useRailActions() {
+  const [value, setValue] = useStoredInterfaceValue("rail-actions", "list");
+  return [value === "rows" || value === "icons" ? value : "list", setValue] as const;
+}
+
+export function useTaskSelection(userId: string, kind: "focus-task" | "hidden-task") {
+  const [raw, save] = useStoredInterfaceValue(kind + "-" + userId, "");
+  // Earlier versions stored a single task ID directly, including numeric strings.
+  let ids: string[] = raw ? [raw] : [];
+  if (raw.startsWith("[")) {
+    try {
+      const parsed: unknown = JSON.parse(raw);
+      if (Array.isArray(parsed)) ids = parsed.filter((id): id is string => typeof id === "string");
+    } catch { /* Keep the original ID. */ }
+  }
+  const toggle = (id: string) => save(JSON.stringify(ids.includes(id)
+    ? ids.filter(item => item !== id)
+    : [...ids, id]));
+  return [ids, toggle] as const;
+}

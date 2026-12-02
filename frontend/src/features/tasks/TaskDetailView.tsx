@@ -80,7 +80,7 @@ export function TaskDetailView() {
           <h1>{task.title}</h1>
           <div className="task-title-meta">
             <StatusBadge status={task.status} projectId={projectId} />
-            <span className="tag">{task.tag}</span>
+            {task.tag && <span className="tag">{task.tag}</span>}
             <span>Создана {dateLabel(task.createdAt)}</span>
           </div>
         </div>
@@ -96,13 +96,6 @@ export function TaskDetailView() {
       </div>
       <div className="task-detail-grid">
         <div>
-          <section className="panel detail-description">
-            <h2>О задаче</h2>
-            <TaskDescription
-              key={task.id}
-              text={task.description || "Описание пока не добавлено."}
-            />
-          </section>
           {(transitions.length > 0 ||
             task.resultUrl ||
             task.submittedAt ||
@@ -178,9 +171,6 @@ export function TaskDetailView() {
               )}
               {transitions.includes("in_progress") && task.status === "todo" && (
                 <>
-                  <p className="muted">
-                    Возьми задачу в работу, чтобы команда видела твой прогресс.
-                  </p>
                   <FormError error={action.error} />
                   <Button
                     loading={action.busy}
@@ -227,6 +217,13 @@ export function TaskDetailView() {
               )}
             </section>
           )}
+          <section className="panel detail-description">
+            <h2>О задаче</h2>
+            <TaskDescription
+              key={task.id}
+              text={task.description || "Описание пока не добавлено."}
+            />
+          </section>
           <TaskAttachments projectId={projectId} taskId={taskId} />
           <section className="panel discussion-panel">
             <div className="tabs">
@@ -303,11 +300,7 @@ export function TaskDetailView() {
                   ) : (
                     <div className="discussion-empty">
                       <Icon name="message" size={25} />
-                      <p>
-                        Комментариев пока нет.
-                        <br />
-                        Напиши вопрос или расскажи о ходе работы.
-                      </p>
+                      <p>Комментариев пока нет.</p>
                     </div>
                   )}
                 </DiscussionList>
@@ -482,12 +475,14 @@ export function TaskDetailView() {
                   {creator?.name || "Бывший участник"}
                 </dd>
               </div>
-              <div>
-                <dt>Направление</dt>
-                <dd>
-                  <span className="tag">{task.tag}</span>
-                </dd>
-              </div>
+              {task.tag && (
+                <div>
+                  <dt>Направление</dt>
+                  <dd>
+                    <span className="tag">{task.tag}</span>
+                  </dd>
+                </div>
+              )}
             </dl>
           </section>
           <button
@@ -498,7 +493,6 @@ export function TaskDetailView() {
               <Icon name="sparkles" size={23} />
             </span>
             <strong>Помощник по задаче</strong>
-            <p>Помощник предложит список действий.</p>
             <span className="text-link">
               Спросить Сипи AI
               <Icon name="arrow" size={15} />

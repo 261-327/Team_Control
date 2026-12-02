@@ -58,7 +58,7 @@ test("project statistics render and update on desktop and mobile", async ({ page
   db.tasks = db.tasks.filter((task) => task.projectId !== "sipi");
   await page.reload();
   await expect(
-    page.getByText("В проекте пока нет задач. Все показатели равны нулю."),
+    page.getByText("В проекте пока нет задач."),
   ).toBeVisible();
   db.projects = [];
   await page.reload();

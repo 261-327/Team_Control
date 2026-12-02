@@ -39,10 +39,7 @@ function ResetPasswordForm() {
   }
 
   return (
-    <div
-      className="auth-page"
-      style={{ gridTemplateColumns: "minmax(0, 1fr)", minHeight: "100dvh" }}
-    >
+    <div className="auth-page auth-recovery">
       <main className="auth-main">
         <div className="auth-mobile-logo">
           <Link href="/login">
@@ -50,7 +47,7 @@ function ResetPasswordForm() {
           </Link>
         </div>
         <section className="auth-form" aria-labelledby="reset-title">
-          <h2 id="reset-title">Новый пароль</h2>
+          <h1 id="reset-title">Новый пароль</h1>
           {done ? (
             <>
               <p role="status">
@@ -69,7 +66,7 @@ function ResetPasswordForm() {
             </>
           ) : (
             <>
-              <p>Придумай новый пароль. После смены потребуется войти заново.</p>
+              <p>После смены пароля войди заново.</p>
               <form onSubmit={submit}>
                 <Field
                   label="Новый пароль"

@@ -1,7 +1,11 @@
 from django.urls import path
-from . import api, email_change_api, comment_files_api, assistant_api, colleagues_api, notifications_api
+from . import api, email_change_api, comment_files_api, assistant_api, colleagues_api, notifications_api, speech_api
 
 urlpatterns = [
+    path("projects/<int:project_id>/recordings/", speech_api.recordings),
+    path("projects/<int:project_id>/recordings/upload/", speech_api.upload),
+    path("recordings/<uuid:recording_id>/", speech_api.recording),
+    path("recordings/<uuid:recording_id>/retry/", speech_api.retry),
     path("tasks/<int:task_id>/comments/<int:comment_id>/", api.delete_comment),
     path("assistant/turns/<uuid:turn_id>/message/", assistant_api.delete_message),
 
@@ -50,6 +54,7 @@ path(
     path("projects/<int:project_id>/members/<int:user_id>/", api.remove_member),
     path("projects/<int:project_id>/columns/", api.create_column),
     path("projects/<int:project_id>/columns/<str:status>/", api.update_column),
+    path("projects/<int:project_id>/columns/<str:status>/remove/", api.remove_column),
     path("projects/<int:project_id>/materials/", api.materials),
     path("projects/<int:project_id>/materials/files/", api.material_file_upload),
     path("materials/<int:material_id>/download/", api.material_file_download),
