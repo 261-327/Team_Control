@@ -1,4 +1,4 @@
-# Install only on the dedicated speech worker, not Vercel's web service.
+# Optional: dedicated worker or the isolated Vercel speech bundle.
 -r requirements.txt
 av==19.0.2
 numpy==2.5.5

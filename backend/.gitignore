@@ -9,3 +9,6 @@ staticfiles/
 
 .ruff_cache/
 media/
+
+.speech-packages/
+.speech-model/

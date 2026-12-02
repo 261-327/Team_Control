@@ -21,6 +21,8 @@ class Command(BaseCommand):
         parser.add_argument("--once", action="store_true", help="Обработать одну запись и завершиться")
 
     def handle(self, *args, **options):
+        if settings.SPEECH_EXECUTION != "worker":
+            raise CommandError("В режиме request отдельный обработчик не запускается.")
         if not settings.SPEECH_ENABLED or not settings.SPEECH_MODEL_PATH:
             raise CommandError("Укажите SPEECH_ENABLED=true и SPEECH_MODEL_PATH.")
         try:

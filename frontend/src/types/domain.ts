@@ -188,6 +188,7 @@ export interface MeetingRecording {
 }
 export interface MeetingRecordings {
   ready: boolean;
+  dailyLimit?: number | null;
   maxBytes: number;
   maxSeconds: number;
   recordings: MeetingRecording[];
