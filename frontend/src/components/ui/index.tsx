@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from "react";
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactElement, ReactNode } from "react";
 import type { User } from "@/types/domain";
@@ -57,33 +58,17 @@ export function Avatar({ user, size = "sm" }: { user?: User; size?: "xs" | "sm" 
     </span>
   );
 }
-function SunMark() {
-  return (
-    <g fill="none" stroke="var(--brand-yellow, #ffb600)" strokeWidth="9" strokeLinecap="round">
-      <path d="M63 30a25 25 0 1 0 0 29" strokeLinecap="butt" />
-      <path d="m7 31 13 5M19 12l10 11M39 4l4 14" strokeWidth="8" />
-    </g>
-  );
-}
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className={`logo ${compact ? "compact" : ""}`}>
-      <svg
+      <Image
         className={compact ? "brand-symbol" : "brand-wordmark"}
-        viewBox={compact ? "0 0 80 80" : "0 0 253 80"}
-        fill="currentColor"
-        role="img"
-        aria-label="Сипи"
-      >
-        <SunMark />
-        {!compact && (
-          <g transform="translate(-12 0)">
-            <path d="M84 20h12v33l25-33h12v52h-12V39L96 72H84Z" />
-            <path d="M144 20h49v52h-12V32h-25v40h-12Z" />
-            <path d="M204 20h12v33l25-33h12v52h-12V39l-25 33h-12Z" />
-          </g>
-        )}
-      </svg>
+        src={compact ? "/icons/sipi-192.png" : "/icons/sipi-wordmark.png"}
+        width={compact ? 192 : 600}
+        height={compact ? 192 : 185}
+        alt="Сипи"
+        unoptimized
+      />
     </span>
   );
 }
@@ -349,6 +334,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = "Удалить",
+  cancelLabel = "Отмена",
   onConfirm,
   onClose,
   challenge,
@@ -358,6 +344,7 @@ export function ConfirmDialog({
   title: string;
   description: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   onConfirm: () => Promise<unknown>;
   onClose: () => void;
   challenge?: string;
@@ -369,6 +356,7 @@ export function ConfirmDialog({
   return (
     <Modal title={title} description={description} onClose={onClose} busy={action.busy}>
       <form
+        className={hideIcon && !challenge && !children ? "confirm-compact" : undefined}
         onSubmit={(e) => {
           e.preventDefault();
           if (!challenge || confirmation === challenge) void action.run(onConfirm, onClose);
@@ -393,7 +381,7 @@ export function ConfirmDialog({
         <FormError error={action.error} />
         <div className="form-actions">
           <Button type="button" variant="secondary" onClick={onClose} disabled={action.busy}>
-            Отмена
+            {cancelLabel}
           </Button>
           <Button
             variant="danger"

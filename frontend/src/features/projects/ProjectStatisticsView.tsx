@@ -18,23 +18,10 @@ export function ProjectStatisticsView() {
   }
   const stats = projectStatistics(data, projectId);
   return (
-    <section
-      aria-label="Статистика задач проекта"
-      className="panel"
-      style={{ padding: 24, minWidth: 0 }}
-    >
+    <section aria-label="Статистика задач проекта" className="panel statistics-panel">
       <h2>Статистика задач</h2>
-      <p className="muted">
-        Все задачи проекта, независимо от фильтров доски. Обновляется вместе с задачами.
-      </p>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))",
-          gap: 16,
-          margin: "24px 0",
-        }}
-      >
+      <p className="muted">Включены все задачи проекта, независимо от фильтров доски.</p>
+      <div className="statistics-summary">
         {[
           ["Всего задач", stats.total],
           ["Выполнено", stats.completed],
@@ -45,49 +32,34 @@ export function ProjectStatisticsView() {
         ].map(([label, value]) => (
           <div key={label}>
             <span className="muted">{label}</span>
-            <p style={{ fontSize: 28, fontWeight: 700 }}>{value}</p>
+            <p>{value}</p>
           </div>
         ))}
       </div>
-      <progress
-        aria-label="Доля выполненных задач"
-        value={stats.completionPercent}
-        max={100}
-        style={{ width: "100%" }}
-      />
-      {!stats.total && <p>В проекте пока нет задач. Все показатели равны нулю.</p>}
-      <h3 style={{ marginTop: 24 }}>По этапам</h3>
+      <progress aria-label="Доля выполненных задач" value={stats.completionPercent} max={100} />
+      {!stats.total && <p>В проекте пока нет задач.</p>}
+      <h3>По этапам</h3>
       <ul>
         {stats.statuses.map((status) => (
-          <li
-            key={status.id}
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              gap: 16,
-              padding: "10px 0",
-              overflowWrap: "anywhere",
-            }}
-          >
+          <li key={status.id}>
             <span>{status.name}</span>
+            <meter aria-label={status.name} min={0} max={stats.total || 1} value={status.count} />
             <strong>{status.count}</strong>
           </li>
         ))}
       </ul>
-      <h3 style={{ marginTop: 24 }}>По участникам</h3>
+      <h3>По участникам</h3>
       <p className="muted">
-        Задача с несколькими исполнителями учитывается у каждого один раз; в общей сводке — один
-        раз. Выполненными считаются задачи этапа «Готово» (done), как в обзоре команд. Остальные
-        этапы, включая пользовательские, считаются активными. Просрочка — срок строго раньше
-        серверного времени.
+        Задача с несколькими исполнителями учитывается у каждого. В сводке она считается один раз.
+        Завершёнными считаются задачи этапа «Готово».
       </p>
-      <div style={{ overflowX: "auto", marginTop: 16 }}>
-        <table style={{ width: "100%", minWidth: 480 }}>
+      <div className="statistics-table">
+        <table>
           <caption>Назначения участников проекта</caption>
           <thead>
             <tr>
               {["Участник", "Всего", "Выполнено", "Просрочено"].map((label) => (
-                <th key={label} scope="col" style={{ textAlign: "left", padding: 10 }}>
+                <th key={label} scope="col">
                   {label}
                 </th>
               ))}
@@ -96,7 +68,7 @@ export function ProjectStatisticsView() {
           <tbody>
             {stats.members.map((member) => (
               <tr key={member.userId}>
-                <th scope="row" style={{ textAlign: "left", padding: 10 }}>
+                <th scope="row">
                   {data.users.find((user) => user.id === member.userId)?.name || "Участник"}
                 </th>
                 <td>{member.total}</td>
@@ -107,7 +79,7 @@ export function ProjectStatisticsView() {
           </tbody>
         </table>
       </div>
-      <p style={{ marginTop: 16 }}>
+      <p className="statistics-remainder">
         Без исполнителя: {stats.unassigned.total}. С назначениями вне текущего состава:{" "}
         {stats.formerAssignees.total}.
       </p>

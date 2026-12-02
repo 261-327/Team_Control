@@ -57,9 +57,7 @@ test("project statistics render and update on desktop and mobile", async ({ page
   await page.screenshot({ path: "../docs/evidence/111-statistics-mobile.png", fullPage: true });
   db.tasks = db.tasks.filter((task) => task.projectId !== "sipi");
   await page.reload();
-  await expect(
-    page.getByText("В проекте пока нет задач. Все показатели равны нулю."),
-  ).toBeVisible();
+  await expect(page.getByText("В проекте пока нет задач.")).toBeVisible();
   db.projects = [];
   await page.reload();
   await expect(page.getByRole("heading", { name: "Проект недоступен", exact: true })).toBeVisible();

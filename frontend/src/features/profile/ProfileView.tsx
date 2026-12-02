@@ -1,4 +1,5 @@
 "use client";
+import { useInterfacePreference, useRailActions } from "@/lib/use-preference";
 import { isAssigned } from "@/lib/permissions";
 
 import Link from "next/link";
@@ -18,6 +19,10 @@ import { EmailChangeForm } from "./EmailChangeForm";
 import { ColleaguesView } from "./ColleaguesView";
 
 export function ProfileView() {
+  const [railActions, setRailActions] = useRailActions();
+  const [sidebar, setSidebar] = useInterfacePreference("sidebar");
+  const [rounded, setRounded] = useInterfacePreference("rounded");
+  const [compact, setCompact] = useInterfacePreference("compact");
   const data = useReadyData();
   const user = data.users.find((u) => u.id === data.sessionId)!;
   const taskCount = data.tasks.filter((t) => isAssigned(t, user.id)).length;
@@ -33,20 +38,14 @@ export function ProfileView() {
     <>
       <div className="page-heading">
         <div>
-          <h1>
-            Мой профиль<span className="heading-dot">.</span>
-          </h1>
-          <p>Имя, почта и роли в проектах.</p>
+          <h1>Мой профиль</h1>
         </div>
       </div>
       {editingRole && <RoleEditor projectId={editingRole} onClose={() => setEditingRole("")} />}
       <div className="profile-grid">
         <div className="profile-sidebar">
           <section className="panel profile-summary">
-            <div className="profile-cover">
-              <span>✳</span>
-              <i />
-            </div>
+            <div className="profile-cover" aria-hidden="true" />
             <Avatar user={user} size="lg" />
             <h2>{user.name}</h2>
             <p className="profile-username">@{user.username}</p>
@@ -87,10 +86,13 @@ export function ProfileView() {
         </div>
         <section className="panel profile-form">
           <h2>Личная информация</h2>
-          <section className="profile-theme-settings" aria-labelledby="profile-theme-heading">
+          <section
+            id="appearance"
+            className="profile-theme-settings"
+            aria-labelledby="profile-theme-heading"
+          >
             <div>
               <h3 id="profile-theme-heading">Оформление</h3>
-              <p className="muted">Выбери удобную тему интерфейса.</p>
             </div>
             <label className="profile-theme-control" htmlFor="profile-theme">
               <span>Тема приложения</span>
@@ -104,9 +106,48 @@ export function ProfileView() {
                 <option value="system">Как на устройстве</option>
               </select>
             </label>
+            <label className="profile-theme-control">
+              <span>Навигация на компьютере</span>
+              <select
+                value={sidebar ? "side" : "top"}
+                onChange={(e) => setSidebar(e.target.value === "side")}
+              >
+                <option value="top">Верхняя панель</option>
+                <option value="side">Боковая панель</option>
+              </select>
+            </label>
+            {sidebar && (
+              <label className="profile-theme-control">
+                <span>Действия боковой панели</span>
+                <select value={railActions} onChange={(e) => setRailActions(e.target.value)}>
+                  <option value="list">Список с подписями</option>
+                  <option value="rows">В две строки</option>
+                  <option value="icons">Ряд иконок</option>
+                </select>
+              </label>
+            )}
+            <label className="profile-theme-control">
+              <span>Плотность интерфейса</span>
+              <select
+                value={compact ? "compact" : "normal"}
+                onChange={(e) => setCompact(e.target.value === "compact")}
+              >
+                <option value="normal">Обычная</option>
+                <option value="compact">Компактная</option>
+              </select>
+            </label>
+            <label className="profile-theme-control">
+              <span>Форма элементов</span>
+              <select
+                value={rounded ? "rounded" : "sharp"}
+                onChange={(e) => setRounded(e.target.value === "rounded")}
+              >
+                <option value="sharp">Острая</option>
+                <option value="rounded">Скруглённая</option>
+              </select>
+            </label>
           </section>
           <EmailChangeForm />
-          <p className="muted">Так тебя видят участники твоих проектов.</p>
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -151,27 +192,31 @@ export function ProfileView() {
             </div>
           </form>
           <div className="profile-project-roles">
-            <h3>Твои роли в проектах</h3>
+            <h3>Роли в проектах</h3>
             {data.memberships
               .filter((m) => m.userId === user.id)
               .map((m) => (
                 <div className="profile-role-row" key={m.projectId}>
                   <Link href={`/projects/${m.projectId}`}>
                     <strong>{data.projects.find((p) => p.id === m.projectId)?.name}</strong>
+                  </Link>
+                  <div className="profile-role-meta">
                     <span>
+                      Профессия:{" "}
                       {m.profession === "other" ? m.customRole : professions[m.profession]}
                       {m.profession === "developer" && m.specialization
                         ? ` · ${{ ios: "iOS", android: "Android", frontend: "Фронтенд", backend: "Бэкенд" }[m.specialization] || m.specialization}`
                         : ""}
                     </span>
                     <span>
+                      Права:{" "}
                       {m.role === "leader"
                         ? "Руководитель"
                         : m.role === "teacher"
                           ? "Преподаватель"
                           : "Участник"}
                     </span>
-                  </Link>
+                  </div>
                   <Button variant="secondary" onClick={() => setEditingRole(m.projectId)}>
                     Изменить роль
                   </Button>

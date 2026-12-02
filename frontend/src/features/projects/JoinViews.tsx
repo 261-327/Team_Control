@@ -25,67 +25,70 @@ export function ProjectSearchView() {
         <Icon name="back" size={16} />
         Мои проекты
       </Link>
-      <div className="page-heading">
-        <div>
-          <h1>Поиск проектов</h1>
-          <p>
-            Найди проект среди своих команд. Для вступления в новую команду нужно приглашение
-            руководителя.
-          </p>
-        </div>
-      </div>
-      <form
-        className="directory-search panel"
-        onSubmit={(event) => {
-          event.preventDefault();
-          void action.run(
-            () => client.directory(query),
-            (rows) => {
-              setResults(rows);
-              setSearched(true);
-            },
-          );
-        }}
-      >
-        <div className="search-field">
-          <Icon name="search" />
-          <input
-            aria-label="Название проекта"
-            placeholder="Например, робототехника…"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            maxLength={255}
-          />
-        </div>
-        <Button loading={action.busy} disabled={!query.trim()}>
-          Найти проект
-          <Icon name="arrow" size={16} />
-        </Button>
-      </form>
-      <FormError error={action.error} />
-      <div className="directory-results">
-        {results.map((project) => (
-          <article className="panel directory-card" key={project.id}>
-            <span className={`project-icon large ${project.color}`}>
-              <Icon name={project.symbol} size={28} />
-            </span>
+      <div className="directory-edition">
+        <section className="directory-lead">
+          <div className="page-heading">
             <div>
-              <h2>{project.name}</h2>
-              <p>{project.description}</p>
+              <h1>Поиск проектов</h1>
+              <p>Для вступления в новую команду нужно приглашение руководителя.</p>
             </div>
-            <Link className="btn btn-secondary" href={`/projects/${project.id}`}>
-              Открыть проект
-            </Link>
-          </article>
-        ))}
+          </div>
+          <form
+            className="directory-search panel"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void action.run(
+                () => client.directory(query),
+                (rows) => {
+                  setResults(rows);
+                  setSearched(true);
+                },
+              );
+            }}
+          >
+            <div className="search-field">
+              <Icon name="search" />
+              <input
+                aria-label="Название проекта"
+                placeholder="Например, робототехника…"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                maxLength={255}
+              />
+            </div>
+            <Button loading={action.busy} disabled={!query.trim()}>
+              Найти проект
+              <Icon name="arrow" size={16} />
+            </Button>
+          </form>
+          <FormError error={action.error} />
+        </section>
+        <section className="directory-matches" aria-label="Результаты поиска">
+          <div className="directory-results">
+            {results.map((project) => (
+              <article className="panel directory-card" key={project.id}>
+                <span className={`project-icon large ${project.color}`}>
+                  <Icon name={project.symbol} size={28} />
+                </span>
+                <div>
+                  <h2>{project.name}</h2>
+                  <p>{project.description}</p>
+                </div>
+                <Link className="btn btn-secondary" href={`/projects/${project.id}`}>
+                  Открыть проект
+                </Link>
+              </article>
+            ))}
+          </div>
+          {!results.length && (
+            <EmptyState
+              icon="search"
+              title={searched ? "Пока нет совпадений" : "Поиск в своих проектах"}
+              description="Приглашения в новые проекты находятся в уведомлениях. Можно также открыть ссылку от руководителя."
+            />
+          )}
+        </section>
       </div>
-      {!results.length && (
-        <EmptyState
-          icon="search"
-          title={searched ? "Пока нет совпадений" : "Поиск в своих проектах"}
-          description="Приглашения в новые проекты находятся в уведомлениях. Можно также открыть ссылку от руководителя."
-        />
-      )}
     </>
   );
 }
@@ -123,17 +126,14 @@ export function InvitationView() {
     );
   return (
     <div className="invitation-page panel">
-      <span className="invitation-art">
-        <Icon name="users" size={40} />
-        <span>✦</span>
-      </span>
-      <span className="eyebrow">ПРИГЛАШЕНИЕ</span>
-      <h1>{invitation.status === "accepted" ? "Приглашение принято" : "Приглашение в проект"}</h1>
-      <h2>{invitation.projectName}</h2>
-      <p className="muted">
-        Приглашает {data.users.find((u) => u.id === invitation.createdBy)?.name}.<br />
-        Для {invitation.email} · до {dateLabel(invitation.expiresAt)}
-      </p>
+      <header className="invitation-lead">
+        <h1>{invitation.status === "accepted" ? "Приглашение принято" : "Приглашение в проект"}</h1>
+        <h2>{invitation.projectName}</h2>
+        <p className="muted">
+          Приглашает {data.users.find((u) => u.id === invitation.createdBy)?.name}.<br />
+          Для {invitation.email} · до {dateLabel(invitation.expiresAt)}
+        </p>
+      </header>
       {invitation.status === "accepted" ? (
         <Link href={`/projects/${invitation.projectId}`} className="btn btn-primary">
           Открыть проект

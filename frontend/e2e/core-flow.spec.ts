@@ -93,6 +93,7 @@ test("real OTP rejects wrong codes, resumes after reload, and logout clears priv
   await expect(page).toHaveURL(/my-tasks$/);
   await page.goto("/profile");
   await page.getByRole("button", { name: "Выйти из аккаунта", exact: true }).click();
+  await expect(page).toHaveURL(/login/);
   await page.goto("/projects");
   await expect(page).toHaveURL(/login/);
   expect((await bootstrap(page)).projects).toEqual([]);
@@ -163,7 +164,11 @@ for (const width of [390, 768, 1440]) {
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByRole("button", { name: "Открыть ИИ-помощника", exact: true }).click();
-    await expect(page.getByLabel("Сообщение помощнику")).toBeFocused();
+    await expect(
+      page
+        .getByLabel("Сообщение помощнику", { exact: true })
+        .or(page.getByRole("button", { name: "Проверить подключение", exact: true })),
+    ).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog")).toHaveCount(0);
   });

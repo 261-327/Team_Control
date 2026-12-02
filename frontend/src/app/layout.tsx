@@ -4,6 +4,16 @@ import { DataProvider } from "@/providers/DataProvider";
 import { ThemeProvider } from "@/providers/ThemeProvider";
 import "./globals.css";
 import "./workspace.css";
+import "./design-system.css";
+
+const headingFont = localFont({
+  src: [
+    { path: "./fonts/PTSerif-Regular.ttf", weight: "400" },
+    { path: "./fonts/PTSerif-Bold.ttf", weight: "700" },
+  ],
+  variable: "--font-heading",
+  display: "swap",
+});
 
 const workspaceFont = localFont({
   src: "./fonts/Manrope.ttf",
@@ -12,7 +22,7 @@ const workspaceFont = localFont({
   weight: "200 800",
 });
 
-const themeInitScript = `(function(){try{var t=localStorage.getItem("sipi-theme")||"system";var d=t==="system"? (window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d;}catch(e){document.documentElement.dataset.theme="light";}})();`;
+const themeInitScript = `(function(){try{document.documentElement.dataset.shape=localStorage.getItem("sipi-interface-rounded")==="true"?"rounded":"sharp";var t=localStorage.getItem("sipi-theme")||"system";var d=t==="system"? (window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d;}catch(e){document.documentElement.dataset.theme="light";}})();`;
 
 export const metadata: Metadata = {
   title: { default: "Сипи — проекты и задачи", template: "%s · Сипи" },
@@ -24,8 +34,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f8f8f8" },
-    { media: "(prefers-color-scheme: dark)", color: "#171918" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f5f0" },
+    { media: "(prefers-color-scheme: dark)", color: "#191917" },
   ],
 };
 
@@ -33,7 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html
       lang="ru"
-      className={workspaceFont.variable}
+      className={`${workspaceFont.variable} ${headingFont.variable}`}
       data-scroll-behavior="smooth"
       suppressHydrationWarning
     >

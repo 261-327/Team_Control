@@ -84,7 +84,7 @@ async function setup(page: Page, ready = true) {
 
 async function upload(page: Page) {
   await page.getByLabel("Название встречи").fill("Планирование");
-  await page.getByLabel("Или загрузите аудио").setInputFiles({
+  await page.getByLabel("Прикрепить аудио").setInputFiles({
     name: "test.wav",
     mimeType: "audio/wav",
     buffer: Buffer.from("RIFFtestWAVEdata"),
@@ -134,7 +134,7 @@ test("mobile layout and oversize recording", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await setup(page);
   await page
-    .getByLabel("Или загрузите аудио")
+    .getByLabel("Прикрепить аудио")
     .setInputFiles({ name: "large.wav", mimeType: "audio/wav", buffer: Buffer.alloc(3145729) });
   await expect(page.getByText("Выберите непустую запись до 3 МБ.")).toBeVisible();
   await expect(
@@ -154,7 +154,7 @@ test("microphone denial falls back to upload", async ({ page }) => {
   await setup(page);
   await page.getByRole("button", { name: "Записать с микрофона" }).click();
   await expect(page.getByText("Доступ к микрофону не разрешён.", { exact: false })).toBeVisible();
-  await expect(page.getByLabel("Или загрузите аудио")).toBeEnabled();
+  await expect(page.getByLabel("Прикрепить аудио")).toBeEnabled();
 });
 
 test("microphone stops when navigating away", async ({ page }) => {

@@ -46,32 +46,28 @@ export function ProjectsView() {
       <div className="page-heading">
         <div>
           <h1>Мои проекты</h1>
-          <p>Проекты, в которых ты участвуешь.</p>
+          <p>
+            {data.projects.length}{" "}
+            {pluralWord(data.projects.length, ["проект", "проекта", "проектов"])} в твоём
+            пространстве.
+          </p>
         </div>
-        {data.projects.length > 0 && (
+        <div className="project-create-actions">
+          <button
+            className="btn btn-secondary project-ai"
+            onClick={() =>
+              ui.openAssistant(
+                "Создай проект «Название» — здесь опиши идею. Добавь 5 задач для начала работы.",
+              )
+            }
+          >
+            <Icon name="sparkles" size={17} /> Создать с помощником
+          </button>
           <Link className="btn btn-primary" href="/projects/new">
             <Icon name="plus" size={18} />
             Создать проект
           </Link>
-        )}
-      </div>
-      <div className="projects-workspace-summary">
-        <div>
-          <strong>{data.projects.length}</strong>
-          <span>
-            {pluralWord(data.projects.length, ["проект", "проекта", "проектов"])} в пространстве
-          </span>
         </div>
-        <p>Команда, задачи и материалы — в каждом проекте.</p>
-        <button
-          onClick={() =>
-            ui.openAssistant(
-              "Создай проект «Название» — здесь опиши идею. Добавь 5 задач для начала работы.",
-            )
-          }
-        >
-          <Icon name="sparkles" size={17} /> Создать с помощником <Icon name="arrow" size={16} />
-        </button>
       </div>
       <div className="project-list-toolbar">
         <div className="search-field">
@@ -83,7 +79,8 @@ export function ProjectsView() {
             onChange={(e) => setQuery(e.target.value)}
           />
         </div>
-        <Link href="/projects/search" className="text-link">
+
+        <Link href="/projects/search" className="btn btn-secondary">
           <Icon name="compass" size={17} />
           Найти команду
         </Link>
@@ -95,11 +92,11 @@ export function ProjectsView() {
             <div className="project-list-description">
               <button
                 type="button"
-                className="icon-button"
+                className="btn btn-secondary project-card-passport"
                 title="Открыть паспорт проекта"
                 onClick={() => setPassportProjectId(p.id)}
               >
-                <Icon name="info" size={18} />
+                <Icon name="info" size={16} /> Паспорт проекта
               </button>
               <span>
                 <Icon name={canManage(data, p.id) ? "flag" : "user"} size={14} />
@@ -114,23 +111,6 @@ export function ProjectsView() {
             </div>
           </div>
         ))}
-        {!query && !projects.length && (
-          <Link href="/projects/new" className="project-create-placeholder">
-            <span>
-              <Icon name="plus" size={28} />
-            </span>
-            <h3>Новый проект</h3>
-            <p>
-              Создай проект и пригласи
-              <br />
-              участников команды
-            </p>
-            <span className="text-link">
-              Создать проект
-              <Icon name="arrow" size={15} />
-            </span>
-          </Link>
-        )}
       </div>
       {query && !projects.length && (
         <EmptyState
@@ -152,13 +132,7 @@ export function ProjectLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const ui = useUi();
   const project = data.projects.find((p) => p.id === projectId);
-  const members = data.memberships
-    .filter((m) => m.projectId === projectId)
-    .sort((a, b) => {
-      const priority = (role: string) => (role === "leader" ? 0 : role === "teacher" ? 1 : 2);
-
-      return priority(a.role) - priority(b.role);
-    });
+  const members = data.memberships.filter((member) => member.projectId === projectId);
   const manage = canManage(data, projectId);
   if (!project)
     return (
@@ -174,68 +148,43 @@ export function ProjectLayout({ children }: { children: React.ReactNode }) {
       />
     );
   if (pathname.includes("/tasks/")) return children;
+  const projectTasks = data.tasks.filter((task) => task.projectId === projectId);
+  const reviewTask =
+    pathname === `/projects/${projectId}` && manage
+      ? projectTasks.find((task) => task.status === "in_review")
+      : undefined;
   return (
     <div className="project-page">
       <Link href="/projects" className="back-link">
         <Icon name="back" size={16} />
         Все проекты
       </Link>
-      <div className="project-heading">
-        <span className={`project-icon large ${project.color}`}>
-          <Icon name={project.symbol} size={30} />
-        </span>
-        <div className="project-heading-copy">
-          <div className="project-title-row">
-            <h1>{project.name}</h1>
-            <span className="project-semester">Осень 2026</span>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              title="Паспорт проекта"
-              onClick={() => setPassportOpen(true)}
-              style={{
-                marginLeft: "12px",
-                padding: "4px 12px",
-                fontSize: "14px",
-                height: "32px",
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-              }}
-            >
-              <Icon name="info" size={16} />
-              Паспорт проекта
-            </button>
-          </div>
-        </div>
-      </div>
-      <div className="project-underheading">
-        <div className="team-preview">
-          <div className="avatar-stack">
-            {members.slice(0, 4).map((m) => (
-              <Avatar user={data.users.find((u) => u.id === m.userId)} key={m.userId} size="xs" />
-            ))}
-          </div>
-          <span>{plural(members.length, ["участник", "участника", "участников"])}</span>
-          <span className="vertical-divider" />
-          <span className="muted">
-            {manage ? "Ты руководишь этим проектом" : "Твоё пространство команды"}
-          </span>
-        </div>
+      <header className="project-strip">
+        <h1 title={project.name}>{project.name}</h1>
+        <span className="strip-semester">Осень 2026</span>
+        <button className="btn btn-secondary strip-passport" onClick={() => setPassportOpen(true)}>
+          <Icon name="info" size={16} /> Паспорт проекта
+        </button>
+        {reviewTask && (
+          <Link className="strip-review" href={`/projects/${projectId}/tasks/${reviewTask.id}`}>
+            <span>На проверке</span>
+            <strong>{reviewTask.title}</strong>
+            <Icon name="arrow" size={15} />
+          </Link>
+        )}
         {manage && (
           <Button onClick={() => ui.openTask(projectId)}>
-            <Icon name="plus" size={17} />
-            Новая задача
+            <Icon name="plus" size={16} /> Новая задача
           </Button>
         )}
-      </div>
-      <nav className="tabs project-tabs" aria-label="Разделы проекта">
+      </header>
+      <nav className="project-section-links" aria-label="Разделы проекта">
         {[
           {
             path: "",
             label: "Задачи",
             icon: "board",
-            count: data.tasks.filter((t) => t.projectId === projectId).length,
+            count: projectTasks.length,
           },
           { path: "/members", label: "Команда", icon: "users", count: members.length },
           {
@@ -244,7 +193,7 @@ export function ProjectLayout({ children }: { children: React.ReactNode }) {
             icon: "folder",
             count: data.materials.filter((m) => m.projectId === projectId).length,
           },
-          { path: "/meetings", label: "Встречи", icon: "file", count: undefined },
+          { path: "/meetings", label: "Встречи", icon: "microphone", count: undefined },
           { path: "/statistics", label: "Статистика", icon: "tasks", count: undefined },
           { path: "/settings", label: "Настройки", icon: "settings", count: undefined },
         ].map((tab) => (
@@ -255,7 +204,7 @@ export function ProjectLayout({ children }: { children: React.ReactNode }) {
             aria-current={pathname === `/projects/${projectId}${tab.path}` ? "page" : undefined}
           >
             <Icon name={tab.icon} size={17} />
-            <span className="project-tab-label">{tab.label}</span>
+            <span>{tab.label}</span>
             {tab.count !== undefined && (
               <span className="count-pill" aria-label={`${tab.count} элементов`}>
                 {tab.count}
@@ -303,15 +252,12 @@ export function ProjectTasksView() {
             Список
           </button>
         </div>
-      </div>
-      {manage && (
-        <div className="board-stage-actions">
+        {manage && (
           <Button variant="secondary" onClick={() => setColumn("new")}>
-            <Icon name="plus" size={16} />
-            Добавить этап
+            <Icon name="plus" size={16} /> Добавить этап
           </Button>
-        </div>
-      )}
+        )}
+      </div>
       {view === "board" ? (
         <TaskBoard
           projectId={projectId}
@@ -351,7 +297,7 @@ export function ProjectTasksView() {
       <div className="board-footnote">
         <span>
           <Icon name="clock" size={13} />
-          Сроки — по московскому времени
+          МСК (GMT+3)
         </span>
         <span>
           {plural(tasks.length)}
@@ -379,13 +325,72 @@ export function ColumnEditor({
 }) {
   const data = useReadyData();
   const ui = useUi();
-  const column = data.projects
-    .find((p) => p.id === projectId)!
-    .columns.find((c) => c.id === columnId);
+  const columns = data.projects.find((p) => p.id === projectId)!.columns;
+  const column = columns.find((c) => c.id === columnId);
+  const [removing, setRemoving] = useState(false);
+  const [target, setTarget] = useState("");
   const [name, setName] = useState(column?.name || "");
   const [limit, setLimit] = useState(column?.limit ?? 15);
   const action = useAction();
   const count = data.tasks.filter((t) => t.projectId === projectId && t.status === columnId).length;
+  if (removing && columnId) {
+    return (
+      <Modal title={`Удалить этап «${column?.name}»?`} onClose={onClose} busy={action.busy}>
+        {count > 0 ? (
+          <Field label="Перенести задачи в">
+            <select value={target} onChange={(e) => setTarget(e.target.value)}>
+              <option value="">Выберите этап</option>
+              {columns
+                .filter((c) => c.id !== columnId)
+                .map((c) => {
+                  const used = data.tasks.filter(
+                    (t) => t.projectId === projectId && t.status === c.id,
+                  ).length;
+                  const full = used + count > c.limit;
+                  return (
+                    <option key={c.id} value={c.id} disabled={full}>
+                      {c.name}
+                      {full && " — не хватает места"}
+                    </option>
+                  );
+                })}
+            </select>
+          </Field>
+        ) : (
+          <p>В этом этапе нет задач.</p>
+        )}
+        <FormError error={action.error} />
+        <div className="form-actions">
+          <Button
+            variant="secondary"
+            disabled={action.busy}
+            onClick={() => {
+              setRemoving(false);
+              action.setError("");
+            }}
+          >
+            Назад
+          </Button>
+          <Button
+            variant="danger"
+            loading={action.busy}
+            disabled={count > 0 && !target}
+            onClick={() =>
+              void action.run(
+                () => client.removeColumn(projectId, columnId, target),
+                () => {
+                  ui.notify("Этап удалён");
+                  onClose();
+                },
+              )
+            }
+          >
+            Удалить этап
+          </Button>
+        </div>
+      </Modal>
+    );
+  }
   return (
     <Modal
       title={columnId ? "Настройки этапа" : "Новый этап"}
@@ -437,6 +442,19 @@ export function ColumnEditor({
         </p>
         <FormError error={action.error} />
         <div className="form-actions">
+          {columnId?.startsWith("column_") && (
+            <Button
+              type="button"
+              variant="danger"
+              disabled={action.busy}
+              onClick={() => {
+                setRemoving(true);
+                action.setError("");
+              }}
+            >
+              Удалить этап
+            </Button>
+          )}
           <Button type="button" variant="secondary" onClick={onClose} disabled={action.busy}>
             Отмена
           </Button>
@@ -469,10 +487,7 @@ export function CreateProjectView() {
       </Link>
       <div className="page-heading">
         <div>
-          <h1>
-            Новый проект<span className="heading-dot">.</span>
-          </h1>
-          <p>Укажи название, описание и свою роль в команде.</p>
+          <h1>Новый проект</h1>
         </div>
       </div>
       <section className="panel project-form-panel">
@@ -601,7 +616,6 @@ export function MembersView() {
       <div className="section-heading section-top">
         <div>
           <h2>Участники проекта</h2>
-          <p className="muted">Состав команды и роли в этом проекте.</p>
         </div>
         {manage && (
           <Button onClick={() => setInviteOpen(true)}>
@@ -841,7 +855,7 @@ export function ProjectSettingsView() {
     false;
   return (
     <div className="settings-page">
-      <section className="panel settings-panel">
+      <section className="panel settings-panel settings-access">
         <h2>Доступ по приглашению</h2>
         <p className="muted">
           Проект виден его участникам. Новых участников приглашает руководитель через раздел
@@ -849,14 +863,15 @@ export function ProjectSettingsView() {
         </p>
       </section>
       <section className="panel settings-panel">
-        <h2>Этапы работы</h2>
-        <p className="muted">Настрой названия этапов и допустимое количество задач в колонках.</p>
-        {manage && (
-          <Button variant="secondary" onClick={() => setColumn("new")}>
-            <Icon name="plus" size={16} />
-            Добавить этап
-          </Button>
-        )}
+        <div className="settings-section-heading">
+          <h2>Этапы работы</h2>
+          {manage && (
+            <Button variant="secondary" onClick={() => setColumn("new")}>
+              <Icon name="plus" size={16} />
+              Добавить этап
+            </Button>
+          )}
+        </div>
         {project.columns.map((c) => (
           <div className="column-settings-row" key={c.id}>
             <span className={`column-marker status-${c.id}`}>

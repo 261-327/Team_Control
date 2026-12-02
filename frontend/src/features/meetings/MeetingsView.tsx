@@ -6,6 +6,7 @@ import { client } from "@/services/client";
 import { useReadyData } from "@/providers/DataProvider";
 import { useUi } from "@/providers/UiContext";
 import { Button, ConfirmDialog, Field, FormError, Modal, useAction } from "@/components/ui";
+import { Icon } from "@/components/ui/Icon";
 import type { MeetingRecording, MeetingRecordings } from "@/types/domain";
 
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -159,20 +160,11 @@ function Meetings({ projectId }: { projectId: string }) {
 
   return (
     <section className="meetings">
-      <div className="section-heading section-top">
-        <div>
-          <h2>Встречи</h2>
-          <p className="muted">Запись → расшифровка → итоги и задачи.</p>
-        </div>
-      </div>
-      <p className="muted">
-        До 10 минут и 3 МБ на запись. Текст доступен команде проекта; аудио удаляется после успешной
-        обработки.
-      </p>
+      <header className="meeting-heading">
+        <h2>Встречи</h2>
+      </header>
       {list?.dailyLimit && (
-        <p className="muted">
-          Пробный режим: {list.dailyLimit} расшифровки за 24 часа для всех проектов вместе.
-        </p>
+        <p className="muted">Лимит расшифровок за 24 часа для всех проектов: {list.dailyLimit}.</p>
       )}
       {!list && !error && <p role="status">Проверяем доступность распознавания…</p>}
       {list && !list.ready && (
@@ -207,6 +199,7 @@ function Meetings({ projectId }: { projectId: string }) {
           });
         }}
       >
+        <h3>Новая запись</h3>
         <Field label="Название встречи" required>
           <input
             value={title}
@@ -217,21 +210,24 @@ function Meetings({ projectId }: { projectId: string }) {
             disabled={action.busy}
           />
         </Field>
-        <div className="button-wrap">
+        <div className="meeting-sources">
           <Button
             type="button"
             variant="secondary"
             disabled={!list?.ready || action.busy || starting}
             onClick={() => (recording ? stop() : void start())}
           >
+            <Icon name="microphone" size={17} />
             {recording
               ? `Остановить · ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
               : starting
                 ? "Подключаем микрофон…"
                 : "Записать с микрофона"}
           </Button>
-          <Field label="Или загрузите аудио">
+          <label className="btn btn-secondary meeting-file">
+            <Icon name="paperclip" size={17} /> Прикрепить аудио
             <input
+              aria-label="Прикрепить аудио"
               type="file"
               accept=".wav,.mp3,.m4a,.mp4,.ogg,.flac,.webm"
               disabled={!list?.ready || recording || starting || action.busy}
@@ -247,10 +243,11 @@ function Meetings({ projectId }: { projectId: string }) {
                 setError("");
               }}
             />
-          </Field>
+          </label>
         </div>
         <p className="muted">
-          Запускайте запись с согласия участников. Микрофон работает только после нажатия кнопки.
+          До 10 минут и 3 МБ. Перед записью спросите согласие участников. Расшифровку увидит команда
+          проекта. После обработки аудио удалится.
         </p>
         {file && <AudioPreview file={file} />}
         {action.busy && (
@@ -264,58 +261,62 @@ function Meetings({ projectId }: { projectId: string }) {
           Расшифровать запись
         </Button>
       </form>
-      <h3>Записи проекта</h3>
-      {list?.recordings.length === 0 && (
-        <p className="muted">Пока нет записей. Здесь появятся расшифровки встреч команды.</p>
-      )}
-      <ul className="meeting-list">
-        {list?.recordings.map((item) => (
-          <li key={item.id}>
-            <div>
-              <strong>{item.title}</strong>
-              <p className="muted">
-                {labels[item.status]} · {new Date(item.createdAt).toLocaleDateString("ru-RU")}
-              </p>
-              {item.error && <p>{item.error}</p>}
-            </div>
-            <div className="button-wrap">
-              {item.status === "ready" && (
-                <Button
-                  variant="secondary"
-                  disabled={action.busy}
-                  onClick={() =>
-                    void action.run(async () => {
-                      const result = await client.recording(item.id);
-                      if (mounted.current) setSelected(result.recording);
-                    })
-                  }
-                >
-                  Открыть текст
-                </Button>
-              )}
-              {item.status === "failed" && item.canEdit && (
-                <Button
-                  variant="secondary"
-                  disabled={!list.ready || action.busy}
-                  onClick={() =>
-                    void action.run(async () => {
-                      await client.retryRecording(item.id);
-                      setReload((v) => v + 1);
-                    })
-                  }
-                >
-                  Повторить
-                </Button>
-              )}
-              {item.canEdit && (
-                <Button variant="secondary" disabled={action.busy} onClick={() => setRemove(item)}>
-                  Удалить
-                </Button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <section className="meeting-archive">
+        <h3>Записи проекта</h3>
+        {list?.recordings.length === 0 && <p className="muted">Пока нет записей.</p>}
+        <ul className="meeting-list">
+          {list?.recordings.map((item) => (
+            <li key={item.id}>
+              <div>
+                <strong>{item.title}</strong>
+                <p className="muted">
+                  {labels[item.status]} · {new Date(item.createdAt).toLocaleDateString("ru-RU")}
+                </p>
+                {item.error && <p>{item.error}</p>}
+              </div>
+              <div className="button-wrap">
+                {item.status === "ready" && (
+                  <Button
+                    variant="secondary"
+                    disabled={action.busy}
+                    onClick={() =>
+                      void action.run(async () => {
+                        const result = await client.recording(item.id);
+                        if (mounted.current) setSelected(result.recording);
+                      })
+                    }
+                  >
+                    Открыть текст
+                  </Button>
+                )}
+                {item.status === "failed" && item.canEdit && (
+                  <Button
+                    variant="secondary"
+                    disabled={!list.ready || action.busy}
+                    onClick={() =>
+                      void action.run(async () => {
+                        await client.retryRecording(item.id);
+                        setReload((v) => v + 1);
+                      })
+                    }
+                  >
+                    Повторить
+                  </Button>
+                )}
+                {item.canEdit && (
+                  <Button
+                    variant="secondary"
+                    disabled={action.busy}
+                    onClick={() => setRemove(item)}
+                  >
+                    Удалить
+                  </Button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
       {selected && (
         <Transcript
           key={selected.id}

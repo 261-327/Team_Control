@@ -1460,6 +1460,37 @@ def column_values(data):
     return text(data, "name", 100, True), limit
 
 
+@endpoint(("POST",))
+def remove_column(request, project_id, status):
+    with transaction.atomic():
+        project = project_for(request.user, project_id, manage=True, lock=True)
+        if not status.startswith("column_"):
+            raise APIError("Основной этап нужен для работы проекта.")
+        source = column_for(project, status)
+        tasks = list(source.tasks.select_for_update().order_by("position", "pk"))
+        if tasks:
+            destination = text(request.data, "target", 40, True)
+            if destination == status:
+                raise APIError("Выберите другой этап.")
+            target = column_for(project, destination)
+            existing = status_tasks(project, destination)
+            if existing.count() + len(tasks) > target.max_tasks:
+                raise APIError("В выбранном этапе не хватает места.", "capacity", 409)
+            last = existing.order_by("-position").first()
+            start = last.position + 1 if last else 0
+            now = timezone.now()
+            for offset, task in enumerate(tasks):
+                task.column = target
+                task.position = start + offset
+                task.updated_at = now
+                task.submitted_at = now if destination == "in_review" else None
+                task.accepted_at = now if destination == "done" else None
+                log_event(task, request.user, f"{source.name} → {target.name}")
+            Task.objects.bulk_update(tasks, ["column", "position", "updated_at", "submitted_at", "accepted_at"])
+        source.delete()
+    return {"snapshot": snapshot(request)}
+
+
 @endpoint(("PATCH",))
 def update_column(request, project_id, status):
     with transaction.atomic():

@@ -511,6 +511,9 @@ class HttpClient implements DataClient {
       if (!(error instanceof ApiRequestError && error.status === 404)) throw error;
     }
   };
+  removeColumn = async (projectId: string, id: Status, target: string) => {
+    await this.mutate(`projects/${projectId}/columns/${id}/remove`, "POST", { target });
+  };
   updateColumn = async (projectId: string, id: Status, name: string, limit: number) => {
     await this.mutate(`projects/${projectId}/columns/${id}`, "PATCH", { name, limit });
   };

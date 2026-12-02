@@ -30,10 +30,7 @@ export function ForgotPasswordView() {
   }
 
   return (
-    <div
-      className="auth-page"
-      style={{ gridTemplateColumns: "minmax(0, 1fr)", minHeight: "100dvh" }}
-    >
+    <div className="auth-page auth-recovery">
       <main className="auth-main">
         <div className="auth-mobile-logo">
           <Link href="/login">
@@ -41,7 +38,7 @@ export function ForgotPasswordView() {
           </Link>
         </div>
         <section className="auth-form" aria-labelledby="reset-title">
-          <h2 id="reset-title">Восстановление пароля</h2>
+          <h1 id="reset-title">Восстановление пароля</h1>
           {sent ? (
             <>
               <p role="status">

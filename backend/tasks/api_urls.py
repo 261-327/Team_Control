@@ -54,6 +54,7 @@ path(
     path("projects/<int:project_id>/members/<int:user_id>/", api.remove_member),
     path("projects/<int:project_id>/columns/", api.create_column),
     path("projects/<int:project_id>/columns/<str:status>/", api.update_column),
+    path("projects/<int:project_id>/columns/<str:status>/remove/", api.remove_column),
     path("projects/<int:project_id>/materials/", api.materials),
     path("projects/<int:project_id>/materials/files/", api.material_file_upload),
     path("materials/<int:material_id>/download/", api.material_file_download),

@@ -104,6 +104,12 @@ const paths: Record<string, ReactNode> = {
     </>
   ),
   folder: <path d="M3 7a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" />,
+  microphone: (
+    <>
+      <rect x="9" y="2" width="6" height="13" rx="3" />
+      <path d="M5 10v2a7 7 0 0 0 14 0v-2m-7 9v3m-4 0h8" />
+    </>
+  ),
   paperclip: (
     <path d="m21 11-8.5 8.5a6 6 0 0 1-8.5-8.5l9-9a4 4 0 0 1 5.7 5.7l-9 9a2 2 0 0 1-2.8-2.8l8.5-8.5" />
   ),
@@ -132,8 +138,9 @@ const paths: Record<string, ReactNode> = {
   ),
   settings: (
     <>
-      <path d="m9 3-1 3-3 1-2 4 2 2v3l4 3 3-1 3 1 4-3v-3l2-2-2-4-3-1-1-3Z" />
-      <circle cx="12" cy="11" r="3" />
+      <path d="M3 7h4m6 0h8M3 17h10m6 0h2" />
+      <circle cx="10" cy="7" r="3" />
+      <circle cx="16" cy="17" r="3" />
     </>
   ),
   sparkles: (
@@ -173,7 +180,7 @@ const paths: Record<string, ReactNode> = {
   help: (
     <>
       <circle cx="12" cy="12" r="9" />
-      <path d="M9.5 8a2.5 2.5 0 0 1 5 0c0 2-2.5 2-2.5 4m0 4h.01" />
+      <path d="M9.5 9.5a2.5 2.5 0 0 1 5 0c0 1.8-2.5 2-2.5 4m0 3h.01" />
     </>
   ),
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,

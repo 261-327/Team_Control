@@ -133,6 +133,7 @@ export interface DataClient {
     signal?: AbortSignal,
   ): Promise<AssistantAttachment>;
   deleteAssistantAttachment(id: string): Promise<void>;
+  removeColumn(projectId: string, id: Status, target: string): Promise<void>;
   updateColumn(projectId: string, id: Status, name: string, limit: number): Promise<void>;
   assistantHistory(projectId?: string): Promise<AssistantHistory>;
   clearAssistantHistory(projectId?: string): Promise<void>;

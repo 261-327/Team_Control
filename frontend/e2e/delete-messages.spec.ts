@@ -52,10 +52,7 @@ test("delete own discussion comment and assistant pair with confirmation", async
   await expect(page.getByText("Мой тестовый комментарий", { exact: true })).toHaveCount(0);
   await page.reload();
   await expect(page.getByText("Мой тестовый комментарий", { exact: true })).toHaveCount(0);
-  await page
-    .getByRole("button", { name: /Сипи AI/ })
-    .last()
-    .click();
+  await page.getByRole("button", { name: "Открыть ИИ-помощника", exact: true }).click();
   await page.getByRole("button", { name: "Удалить сообщение и ответ", exact: true }).click();
   const ai = page.getByRole("dialog", { name: "Удалить сообщение и ответ?" });
   await expect(ai).toBeVisible();

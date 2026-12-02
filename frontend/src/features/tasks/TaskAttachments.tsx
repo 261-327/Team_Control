@@ -51,7 +51,7 @@ export function TaskAttachments({ projectId, taskId }: { projectId: string; task
           ))}
         </ul>
       ) : (
-        <p className="muted">Прикрепи задание, документ или скриншот. До 3 МБ на файл.</p>
+        <p className="muted">До 3 МБ на файл.</p>
       )}
       {uploadOpen && (
         <MaterialFileUploadForm

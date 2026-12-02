@@ -35,9 +35,8 @@ export function MaterialsView() {
       <div className="section-heading section-top">
         <div>
           <h2>Материалы проекта</h2>
-          <p className="muted">Ссылки на репозиторий, макеты и документы.</p>
         </div>
-        {manage && (
+        {manage && materials.length > 0 && (
           <div className="button-wrap">
             <Button variant="secondary" onClick={() => setUploadOpen(true)}>
               <Icon name="file" size={17} />
@@ -142,7 +141,7 @@ export function MaterialsView() {
         <Icon name="lock" size={22} />
         <p>
           Файлы доступны только действующим участникам проекта. Поддерживаются PDF, DOCX, TXT, MD,
-          CSV, PNG и JPEG до 3 МБ; скачивание проверяет доступ на сервере.
+          CSV, PNG и JPEG до 3 МБ.
         </p>
       </div>
       {uploadOpen && (

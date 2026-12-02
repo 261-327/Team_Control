@@ -53,58 +53,8 @@ function LoginForm({ register, data }: { register: boolean; data: Snapshot }) {
         <Link href="/">
           <Logo />
         </Link>
-        <div className="auth-story-copy">
-          <h1>
-            Проекты.
-            <br />
-            Задачи.
-            <br />
-            <em>Команда.</em>
-          </h1>
-          <p>Рабочее пространство для проектной деятельности в университете.</p>
-          <div className="auth-product-preview" aria-hidden="true">
-            <div className="auth-preview-heading">
-              <Icon name="projects" size={18} />
-              <strong>Проект на семестр</strong>
-              <span>•••</span>
-            </div>
-            <div className="auth-preview-tabs">
-              <span>Задачи</span>
-              <span>Команда</span>
-              <span>Материалы</span>
-            </div>
-            <div className="auth-preview-board">
-              <div>
-                <span>
-                  <i />К выполнению
-                </span>
-                <article>
-                  Изучить требования<small>Аналитика</small>
-                </article>
-              </div>
-              <div>
-                <span>
-                  <i />В работе
-                </span>
-                <article>
-                  Собрать прототип<small>Дизайн</small>
-                </article>
-              </div>
-              <div>
-                <span>
-                  <i />
-                  Готово
-                </span>
-                <article>
-                  Описать сценарии<small>Команда</small>
-                </article>
-              </div>
-            </div>
-          </div>
-        </div>
         <div className="auth-story-footer">
           <span>Московский Политех · Проектная деятельность</span>
-          <span>2026</span>
         </div>
       </aside>
       <main className="auth-main">
@@ -112,18 +62,12 @@ function LoginForm({ register, data }: { register: boolean; data: Snapshot }) {
           <Logo />
         </div>
         <div className="auth-form">
-          <h2>{challenge ? "Код подтверждения" : register ? "Создать аккаунт" : "Вход в Сипи"}</h2>
-          <p>
-            {challenge ? (
-              <>
-                Отправили код на <strong>{challenge.email}</strong>.
-              </>
-            ) : register ? (
-              "Заполни данные, чтобы начать работу с командой."
-            ) : (
-              "Введи логин или почту и пароль."
-            )}
-          </p>
+          <h1>{challenge ? "Код подтверждения" : register ? "Создать аккаунт" : "Вход в Сипи"}</h1>
+          {challenge && (
+            <p>
+              Отправили код на <strong>{challenge.email}</strong>.
+            </p>
+          )}
           {data.connectionError && (
             <div role="alert">
               <FormError error={data.connectionError} />
