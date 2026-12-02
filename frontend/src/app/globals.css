@@ -9394,6 +9394,8 @@ button.stat-card:hover {
   margin: auto;
   border-radius: 2px;
   background: currentColor;
-  opacity: .4;
+  opacity: 0.4;
 }
-.column-resizer:is(:hover, :focus-visible, :active)::after { opacity: 1; }
+.column-resizer:is(:hover, :focus-visible, :active)::after {
+  opacity: 1;
+}

@@ -53,16 +53,16 @@ export function ProjectsView() {
           </p>
         </div>
         <div className="project-create-actions">
-        <button
-          className="btn btn-secondary project-ai"
-          onClick={() =>
-            ui.openAssistant(
-              "Создай проект «Название» — здесь опиши идею. Добавь 5 задач для начала работы.",
-            )
-          }
-        >
-          <Icon name="sparkles" size={17} /> Создать с помощником
-        </button>
+          <button
+            className="btn btn-secondary project-ai"
+            onClick={() =>
+              ui.openAssistant(
+                "Создай проект «Название» — здесь опиши идею. Добавь 5 задач для начала работы.",
+              )
+            }
+          >
+            <Icon name="sparkles" size={17} /> Создать с помощником
+          </button>
           <Link className="btn btn-primary" href="/projects/new">
             <Icon name="plus" size={18} />
             Создать проект
@@ -111,7 +111,6 @@ export function ProjectsView() {
             </div>
           </div>
         ))}
-
       </div>
       {query && !projects.length && (
         <EmptyState
@@ -341,22 +340,53 @@ export function ColumnEditor({
           <Field label="Перенести задачи в">
             <select value={target} onChange={(e) => setTarget(e.target.value)}>
               <option value="">Выберите этап</option>
-              {columns.filter(c => c.id !== columnId).map(c => {
-                const used = data.tasks.filter(t => t.projectId === projectId && t.status === c.id).length;
-                const full = used + count > c.limit;
-                return <option key={c.id} value={c.id} disabled={full}>{c.name}{full && " — не хватает места"}</option>;
-              })}
+              {columns
+                .filter((c) => c.id !== columnId)
+                .map((c) => {
+                  const used = data.tasks.filter(
+                    (t) => t.projectId === projectId && t.status === c.id,
+                  ).length;
+                  const full = used + count > c.limit;
+                  return (
+                    <option key={c.id} value={c.id} disabled={full}>
+                      {c.name}
+                      {full && " — не хватает места"}
+                    </option>
+                  );
+                })}
             </select>
           </Field>
-        ) : <p>В этом этапе нет задач.</p>}
+        ) : (
+          <p>В этом этапе нет задач.</p>
+        )}
         <FormError error={action.error} />
         <div className="form-actions">
-          <Button variant="secondary" disabled={action.busy} onClick={() => { setRemoving(false); action.setError(""); }}>Назад</Button>
-          <Button variant="danger" loading={action.busy} disabled={count > 0 && !target}
-            onClick={() => void action.run(() => client.removeColumn(projectId, columnId, target), () => {
-              ui.notify("Этап удалён");
-              onClose();
-            })}>Удалить этап</Button>
+          <Button
+            variant="secondary"
+            disabled={action.busy}
+            onClick={() => {
+              setRemoving(false);
+              action.setError("");
+            }}
+          >
+            Назад
+          </Button>
+          <Button
+            variant="danger"
+            loading={action.busy}
+            disabled={count > 0 && !target}
+            onClick={() =>
+              void action.run(
+                () => client.removeColumn(projectId, columnId, target),
+                () => {
+                  ui.notify("Этап удалён");
+                  onClose();
+                },
+              )
+            }
+          >
+            Удалить этап
+          </Button>
         </div>
       </Modal>
     );
@@ -413,7 +443,17 @@ export function ColumnEditor({
         <FormError error={action.error} />
         <div className="form-actions">
           {columnId?.startsWith("column_") && (
-            <Button type="button" variant="danger" disabled={action.busy} onClick={() => { setRemoving(true); action.setError(""); }}>Удалить этап</Button>
+            <Button
+              type="button"
+              variant="danger"
+              disabled={action.busy}
+              onClick={() => {
+                setRemoving(true);
+                action.setError("");
+              }}
+            >
+              Удалить этап
+            </Button>
           )}
           <Button type="button" variant="secondary" onClick={onClose} disabled={action.busy}>
             Отмена
@@ -823,13 +863,14 @@ export function ProjectSettingsView() {
         </p>
       </section>
       <section className="panel settings-panel">
-        <div className="settings-section-heading"><h2>Этапы работы</h2>
-        {manage && (
-          <Button variant="secondary" onClick={() => setColumn("new")}>
-            <Icon name="plus" size={16} />
-            Добавить этап
-          </Button>
-        )}
+        <div className="settings-section-heading">
+          <h2>Этапы работы</h2>
+          {manage && (
+            <Button variant="secondary" onClick={() => setColumn("new")}>
+              <Icon name="plus" size={16} />
+              Добавить этап
+            </Button>
+          )}
         </div>
         {project.columns.map((c) => (
           <div className="column-settings-row" key={c.id}>

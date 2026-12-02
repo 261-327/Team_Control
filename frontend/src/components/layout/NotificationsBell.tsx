@@ -117,7 +117,8 @@ export function NotificationsBell({ attention }: { attention: Task[] }) {
           void load();
         }}
       >
-        <Icon name="bell" size={20} /><span className="rail-secondary-label">Уведомления</span>
+        <Icon name="bell" size={20} />
+        <span className="rail-secondary-label">Уведомления</span>
         {count > 0 && <span className="notification-badge">{count > 99 ? "99+" : count}</span>}
       </button>
       {open && (

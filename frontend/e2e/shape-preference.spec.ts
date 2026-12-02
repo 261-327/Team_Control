@@ -11,7 +11,14 @@ test("shape preference applies to task details, controls and dialogs after navig
     route.fulfill({
       json: route.request().url().includes("bootstrap")
         ? db
-        : { notifications: [], colleagues: [], incoming: [], outgoing: [], projects: [], turns: [] },
+        : {
+            notifications: [],
+            colleagues: [],
+            incoming: [],
+            outgoing: [],
+            projects: [],
+            turns: [],
+          },
     }),
   );
   for (const [shape, panel, control] of [

@@ -47,23 +47,30 @@ const interfaceFallback = new Map<string, string>();
 
 export function useStoredInterfaceValue(key: string, initial: string) {
   const storageKey = "sipi-interface-" + key;
-  const value = useSyncExternalStore(subscribe, () => {
-    if (interfaceFallback.has(key)) return interfaceFallback.get(key)!;
-    try {
-      return localStorage.getItem(storageKey) ?? initial;
-    } catch {
-      return initial;
-    }
-  }, () => initial);
-  return [value, (next: string) => {
-    try {
-      localStorage.setItem(storageKey, next);
-      interfaceFallback.delete(key);
-    } catch {
-      interfaceFallback.set(key, next);
-    }
-    window.dispatchEvent(new Event(eventName));
-  }] as const;
+  const value = useSyncExternalStore(
+    subscribe,
+    () => {
+      if (interfaceFallback.has(key)) return interfaceFallback.get(key)!;
+      try {
+        return localStorage.getItem(storageKey) ?? initial;
+      } catch {
+        return initial;
+      }
+    },
+    () => initial,
+  );
+  return [
+    value,
+    (next: string) => {
+      try {
+        localStorage.setItem(storageKey, next);
+        interfaceFallback.delete(key);
+      } catch {
+        interfaceFallback.set(key, next);
+      }
+      window.dispatchEvent(new Event(eventName));
+    },
+  ] as const;
 }
 
 export function useInterfacePreference(key: "sidebar" | "compact" | "rounded" | "rail-collapsed") {
@@ -84,10 +91,11 @@ export function useTaskSelection(userId: string, kind: "focus-task" | "hidden-ta
     try {
       const parsed: unknown = JSON.parse(raw);
       if (Array.isArray(parsed)) ids = parsed.filter((id): id is string => typeof id === "string");
-    } catch { /* Keep the original ID. */ }
+    } catch {
+      /* Keep the original ID. */
+    }
   }
-  const toggle = (id: string) => save(JSON.stringify(ids.includes(id)
-    ? ids.filter(item => item !== id)
-    : [...ids, id]));
+  const toggle = (id: string) =>
+    save(JSON.stringify(ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
   return [ids, toggle] as const;
 }

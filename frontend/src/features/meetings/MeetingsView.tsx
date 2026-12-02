@@ -160,7 +160,9 @@ function Meetings({ projectId }: { projectId: string }) {
 
   return (
     <section className="meetings">
-      <header className="meeting-heading"><h2>Встречи</h2></header>
+      <header className="meeting-heading">
+        <h2>Встречи</h2>
+      </header>
       {list?.dailyLimit && (
         <p className="muted">Лимит расшифровок за 24 часа для всех проектов: {list.dailyLimit}.</p>
       )}
@@ -244,11 +246,15 @@ function Meetings({ projectId }: { projectId: string }) {
           </label>
         </div>
         <p className="muted">
-          До 10 минут и 3 МБ. Перед записью спросите согласие участников.
-          Расшифровку увидит команда проекта. После обработки аудио удалится.
+          До 10 минут и 3 МБ. Перед записью спросите согласие участников. Расшифровку увидит команда
+          проекта. После обработки аудио удалится.
         </p>
         {file && <AudioPreview file={file} />}
-        {action.busy && <p role="status">{percent < 100 ? `Загрузка: ${percent}%` : "Запись загружена. Дожидаемся расшифровки…"}</p>}
+        {action.busy && (
+          <p role="status">
+            {percent < 100 ? `Загрузка: ${percent}%` : "Запись загружена. Дожидаемся расшифровки…"}
+          </p>
+        )}
         <Button
           disabled={!list?.ready || !file || !title.trim() || recording || starting || action.busy}
         >
@@ -256,58 +262,60 @@ function Meetings({ projectId }: { projectId: string }) {
         </Button>
       </form>
       <section className="meeting-archive">
-      <h3>Записи проекта</h3>
-      {list?.recordings.length === 0 && (
-        <p className="muted">Пока нет записей.</p>
-      )}
-      <ul className="meeting-list">
-        {list?.recordings.map((item) => (
-          <li key={item.id}>
-            <div>
-              <strong>{item.title}</strong>
-              <p className="muted">
-                {labels[item.status]} · {new Date(item.createdAt).toLocaleDateString("ru-RU")}
-              </p>
-              {item.error && <p>{item.error}</p>}
-            </div>
-            <div className="button-wrap">
-              {item.status === "ready" && (
-                <Button
-                  variant="secondary"
-                  disabled={action.busy}
-                  onClick={() =>
-                    void action.run(async () => {
-                      const result = await client.recording(item.id);
-                      if (mounted.current) setSelected(result.recording);
-                    })
-                  }
-                >
-                  Открыть текст
-                </Button>
-              )}
-              {item.status === "failed" && item.canEdit && (
-                <Button
-                  variant="secondary"
-                  disabled={!list.ready || action.busy}
-                  onClick={() =>
-                    void action.run(async () => {
-                      await client.retryRecording(item.id);
-                      setReload((v) => v + 1);
-                    })
-                  }
-                >
-                  Повторить
-                </Button>
-              )}
-              {item.canEdit && (
-                <Button variant="secondary" disabled={action.busy} onClick={() => setRemove(item)}>
-                  Удалить
-                </Button>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+        <h3>Записи проекта</h3>
+        {list?.recordings.length === 0 && <p className="muted">Пока нет записей.</p>}
+        <ul className="meeting-list">
+          {list?.recordings.map((item) => (
+            <li key={item.id}>
+              <div>
+                <strong>{item.title}</strong>
+                <p className="muted">
+                  {labels[item.status]} · {new Date(item.createdAt).toLocaleDateString("ru-RU")}
+                </p>
+                {item.error && <p>{item.error}</p>}
+              </div>
+              <div className="button-wrap">
+                {item.status === "ready" && (
+                  <Button
+                    variant="secondary"
+                    disabled={action.busy}
+                    onClick={() =>
+                      void action.run(async () => {
+                        const result = await client.recording(item.id);
+                        if (mounted.current) setSelected(result.recording);
+                      })
+                    }
+                  >
+                    Открыть текст
+                  </Button>
+                )}
+                {item.status === "failed" && item.canEdit && (
+                  <Button
+                    variant="secondary"
+                    disabled={!list.ready || action.busy}
+                    onClick={() =>
+                      void action.run(async () => {
+                        await client.retryRecording(item.id);
+                        setReload((v) => v + 1);
+                      })
+                    }
+                  >
+                    Повторить
+                  </Button>
+                )}
+                {item.canEdit && (
+                  <Button
+                    variant="secondary"
+                    disabled={action.busy}
+                    onClick={() => setRemove(item)}
+                  >
+                    Удалить
+                  </Button>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
       </section>
       {selected && (
         <Transcript

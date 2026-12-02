@@ -28,33 +28,51 @@ const inFlight = (turn: AssistantTurn) => ["queued", "running"].includes(turn.st
 function ResizeHandle({ horizontal }: { horizontal?: boolean }) {
   const start = useRef<{ coordinate: number; size: number } | null>(null);
   const label = horizontal ? "Ширина панели" : "Высота области ввода";
-  const target = (element: HTMLElement) => horizontal
-    ? element.closest<HTMLElement>(".sheet")!
-    : element.nextElementSibling as HTMLElement;
-  const size = (element: HTMLElement) => horizontal ? element.offsetWidth : element.offsetHeight;
+  const target = (element: HTMLElement) =>
+    horizontal
+      ? element.closest<HTMLElement>(".sheet")!
+      : (element.nextElementSibling as HTMLElement);
+  const size = (element: HTMLElement) => (horizontal ? element.offsetWidth : element.offsetHeight);
   const resize = (element: HTMLElement, value: number) => {
-    const maximum = horizontal ? window.innerWidth : element.parentElement!.clientHeight * .65;
-    element.style.setProperty(horizontal ? "--ai-width" : "--ai-height",
-      Math.min(maximum, Math.max(horizontal ? 320 : 100, value)) + "px");
+    const maximum = horizontal ? window.innerWidth : element.parentElement!.clientHeight * 0.65;
+    element.style.setProperty(
+      horizontal ? "--ai-width" : "--ai-height",
+      Math.min(maximum, Math.max(horizontal ? 320 : 100, value)) + "px",
+    );
   };
-  return <button type="button" className={horizontal ? "ai-width-handle" : "ai-height-handle"}
-    aria-label={label} title={label + " · потяните или используйте стрелки"}
-    onPointerDown={e => {
-      if (e.button !== 0) return;
-      start.current = { coordinate: horizontal ? e.clientX : e.clientY, size: size(target(e.currentTarget)) };
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }}
-    onPointerMove={e => {
-      if (start.current) resize(target(e.currentTarget), start.current.size + start.current.coordinate - (horizontal ? e.clientX : e.clientY));
-    }}
-    onLostPointerCapture={() => { start.current = null; }}
-    onKeyDown={e => {
-      const direction = horizontal ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
-      if (!direction.includes(e.key)) return;
-      e.preventDefault();
-      const element = target(e.currentTarget);
-      resize(element, size(element) + (e.key === direction[0] ? 24 : -24));
-    }} />;
+  return (
+    <button
+      type="button"
+      className={horizontal ? "ai-width-handle" : "ai-height-handle"}
+      aria-label={label}
+      title={label + " · потяните или используйте стрелки"}
+      onPointerDown={(e) => {
+        if (e.button !== 0) return;
+        start.current = {
+          coordinate: horizontal ? e.clientX : e.clientY,
+          size: size(target(e.currentTarget)),
+        };
+        e.currentTarget.setPointerCapture(e.pointerId);
+      }}
+      onPointerMove={(e) => {
+        if (start.current)
+          resize(
+            target(e.currentTarget),
+            start.current.size + start.current.coordinate - (horizontal ? e.clientX : e.clientY),
+          );
+      }}
+      onLostPointerCapture={() => {
+        start.current = null;
+      }}
+      onKeyDown={(e) => {
+        const direction = horizontal ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
+        if (!direction.includes(e.key)) return;
+        e.preventDefault();
+        const element = target(e.currentTarget);
+        resize(element, size(element) + (e.key === direction[0] ? 24 : -24));
+      }}
+    />
+  );
 }
 
 export function AssistantPanel({
@@ -618,98 +636,110 @@ function AssistantChat({
             </button>
           ))}
         </div>
-        {ready && <>
-        {mode === "tasks" && !projectId && (
-          <p className="assistant-hint">
-            Выбери проект в поле «Контекст», чтобы подготовить задачи.
-          </p>
-        )}
-        <div className="assistant-attachment-controls">
-          <label
-            className="btn btn-ghost assistant-file-picker"
-            aria-disabled={busy || loading || !capabilities?.attachmentsReady || files.length >= 3}
-          >
-            <Icon name="paperclip" size={17} /> Прикрепить файл
-            <input
-              type="file"
-              accept={FILE_ACCEPT}
-              aria-label="Прикрепить файл к сообщению"
-              disabled={busy || loading || !capabilities?.attachmentsReady || files.length >= 3}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = "";
-                if (file) void upload(file);
-              }}
-            />
-          </label>
-          <span>До 3 файлов по 3 МБ</span>
-        </div>
-        {uploading && (
-          <div className="file-upload-progress" role="status">
-            <span>
-              {uploading.name} · {uploading.percent}%
-            </span>
-            <progress max={100} value={uploading.percent} aria-label="Загрузка файла помощника" />
-            <Button type="button" variant="ghost" onClick={() => uploadController.current?.abort()}>
-              Отменить загрузку
-            </Button>
-          </div>
-        )}
-        <AttachedFiles files={files} onRemove={removeFile} disabled={busy} />
-        <FormError error={uploadError} />
-        {failedFile && !busy && (
-          <Button type="button" variant="ghost" onClick={() => void upload(failedFile)}>
-            Повторить загрузку
-          </Button>
-        )}
-        <FormError error={action.error} />
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            send(message);
-          }}
-        >
-          <label className="sr-only" htmlFor="assistant-message">
-            Сообщение помощнику
-          </label>
-          <textarea
-            id="assistant-message"
-            ref={textarea}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+        {ready && (
+          <>
+            {mode === "tasks" && !projectId && (
+              <p className="assistant-hint">
+                Выбери проект в поле «Контекст», чтобы подготовить задачи.
+              </p>
+            )}
+            <div className="assistant-attachment-controls">
+              <label
+                className="btn btn-ghost assistant-file-picker"
+                aria-disabled={
+                  busy || loading || !capabilities?.attachmentsReady || files.length >= 3
+                }
+              >
+                <Icon name="paperclip" size={17} /> Прикрепить файл
+                <input
+                  type="file"
+                  accept={FILE_ACCEPT}
+                  aria-label="Прикрепить файл к сообщению"
+                  disabled={busy || loading || !capabilities?.attachmentsReady || files.length >= 3}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) void upload(file);
+                  }}
+                />
+              </label>
+              <span>До 3 файлов по 3 МБ</span>
+            </div>
+            {uploading && (
+              <div className="file-upload-progress" role="status">
+                <span>
+                  {uploading.name} · {uploading.percent}%
+                </span>
+                <progress
+                  max={100}
+                  value={uploading.percent}
+                  aria-label="Загрузка файла помощника"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => uploadController.current?.abort()}
+                >
+                  Отменить загрузку
+                </Button>
+              </div>
+            )}
+            <AttachedFiles files={files} onRemove={removeFile} disabled={busy} />
+            <FormError error={uploadError} />
+            {failedFile && !busy && (
+              <Button type="button" variant="ghost" onClick={() => void upload(failedFile)}>
+                Повторить загрузку
+              </Button>
+            )}
+            <FormError error={action.error} />
+            <form
+              onSubmit={(e) => {
                 e.preventDefault();
                 send(message);
-              }
-            }}
-            placeholder={
-              promptHint ||
-              (mode === "tasks"
-                ? "Опиши проект и что нужно подготовить…"
-                : mode === "logo"
-                  ? "Какой логотип ты представляешь?"
-                  : "Создай проект, добавь задачи или задай вопрос…")
-            }
-            rows={2}
-            maxLength={4000}
-            disabled={busy || loading}
-          />
-          <button
-            className="send-message"
-            disabled={
-              (!message.trim() && !files.length) ||
-              busy ||
-              loading ||
-              !ready ||
-              (mode === "tasks" && !projectId)
-            }
-            aria-label="Отправить сообщение"
-          >
-            {action.busy ? <span className="spinner" /> : <Icon name="arrow" size={20} />}
-          </button>
-        </form>
-        </>}
+              }}
+            >
+              <label className="sr-only" htmlFor="assistant-message">
+                Сообщение помощнику
+              </label>
+              <textarea
+                id="assistant-message"
+                ref={textarea}
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    send(message);
+                  }
+                }}
+                placeholder={
+                  promptHint ||
+                  (mode === "tasks"
+                    ? "Опиши проект и что нужно подготовить…"
+                    : mode === "logo"
+                      ? "Какой логотип ты представляешь?"
+                      : "Создай проект, добавь задачи или задай вопрос…")
+                }
+                rows={2}
+                maxLength={4000}
+                disabled={busy || loading}
+              />
+              <button
+                className="send-message"
+                disabled={
+                  (!message.trim() && !files.length) ||
+                  busy ||
+                  loading ||
+                  !ready ||
+                  (mode === "tasks" && !projectId)
+                }
+                aria-label="Отправить сообщение"
+              >
+                {action.busy ? <span className="spinner" /> : <Icon name="arrow" size={20} />}
+              </button>
+            </form>
+          </>
+        )}
         {!loading && !ready && !loadError && (
           <div className="assistant-setup-note" role="status">
             {mode === "logo"
@@ -721,7 +751,15 @@ function AssistantChat({
           </div>
         )}
         <div className="assistant-composer-footer">
-          <button type="button" className="icon-button" aria-label="Как работает помощник" title="Как работает помощник" onClick={() => setHelpOpen(true)}><Icon name="help" size={18} /></button>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Как работает помощник"
+            title="Как работает помощник"
+            onClick={() => setHelpOpen(true)}
+          >
+            <Icon name="help" size={18} />
+          </button>
           {ready && <span>{message.length}/4000</span>}
         </div>
         {!!files.length && (
@@ -732,7 +770,8 @@ function AssistantChat({
           </p>
         )}
       </div>
-      {helpOpen && <Modal title="Как работает помощник" onClose={() => setHelpOpen(false)}>
+      {helpOpen && (
+        <Modal title="Как работает помощник" onClose={() => setHelpOpen(false)}>
           <p className="assistant-disclaimer">
             <Icon name="sparkles" size={11} />
             По просьбе «создай» помощник сразу добавит проект или задачи.
@@ -743,7 +782,8 @@ function AssistantChat({
               Для ответа Cloudflare получает сообщение и часть данных доступных тебе проектов.
             </p>
           )}
-      </Modal>}
+        </Modal>
+      )}
       {deletingMessage && (
         <ConfirmDialog
           title="Удалить сообщение и ответ?"

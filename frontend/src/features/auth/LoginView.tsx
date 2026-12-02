@@ -63,7 +63,11 @@ function LoginForm({ register, data }: { register: boolean; data: Snapshot }) {
         </div>
         <div className="auth-form">
           <h1>{challenge ? "Код подтверждения" : register ? "Создать аккаунт" : "Вход в Сипи"}</h1>
-          {challenge && <p>Отправили код на <strong>{challenge.email}</strong>.</p>}
+          {challenge && (
+            <p>
+              Отправили код на <strong>{challenge.email}</strong>.
+            </p>
+          )}
           {data.connectionError && (
             <div role="alert">
               <FormError error={data.connectionError} />

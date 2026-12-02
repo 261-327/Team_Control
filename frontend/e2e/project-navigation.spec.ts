@@ -6,7 +6,9 @@ for (const width of [375, 1280]) {
     const db = createDatabase();
     db.sessionId = "alex";
     await page.route("**/api/**", (route) =>
-      route.fulfill({ json: route.request().url().includes("bootstrap") ? db : { notifications: [] } }),
+      route.fulfill({
+        json: route.request().url().includes("bootstrap") ? db : { notifications: [] },
+      }),
     );
     await page.setViewportSize({ width, height: 720 });
     await page.goto("/projects/sipi");
@@ -25,7 +27,10 @@ for (const width of [375, 1280]) {
       await expect(page.locator(content).first()).toBeVisible();
     }
     await page.goBack();
-    await expect(nav.getByRole("link", { name: "Настройки" })).toHaveAttribute("aria-current", "page");
+    await expect(nav.getByRole("link", { name: "Настройки" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
     await page.goForward();
     await page.getByRole("button", { name: "Доска", exact: true }).click();
     await expect(page.locator(".task-card").first()).toBeInViewport();

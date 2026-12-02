@@ -355,7 +355,8 @@ export function ConfirmDialog({
   const [confirmation, setConfirmation] = useState("");
   return (
     <Modal title={title} description={description} onClose={onClose} busy={action.busy}>
-      <form className={hideIcon && !challenge && !children ? "confirm-compact" : undefined}
+      <form
+        className={hideIcon && !challenge && !children ? "confirm-compact" : undefined}
         onSubmit={(e) => {
           e.preventDefault();
           if (!challenge || confirmation === challenge) void action.run(onConfirm, onClose);

@@ -119,7 +119,7 @@ export function ProfileView() {
             {sidebar && (
               <label className="profile-theme-control">
                 <span>Действия боковой панели</span>
-                <select value={railActions} onChange={e => setRailActions(e.target.value)}>
+                <select value={railActions} onChange={(e) => setRailActions(e.target.value)}>
                   <option value="list">Список с подписями</option>
                   <option value="rows">В две строки</option>
                   <option value="icons">Ряд иконок</option>
@@ -201,13 +201,16 @@ export function ProfileView() {
                     <strong>{data.projects.find((p) => p.id === m.projectId)?.name}</strong>
                   </Link>
                   <div className="profile-role-meta">
-                    <span>Профессия:{" "}
+                    <span>
+                      Профессия:{" "}
                       {m.profession === "other" ? m.customRole : professions[m.profession]}
                       {m.profession === "developer" && m.specialization
                         ? ` · ${{ ios: "iOS", android: "Android", frontend: "Фронтенд", backend: "Бэкенд" }[m.specialization] || m.specialization}`
                         : ""}
                     </span>
-                    <span>Права: {m.role === "leader"
+                    <span>
+                      Права:{" "}
+                      {m.role === "leader"
                         ? "Руководитель"
                         : m.role === "teacher"
                           ? "Преподаватель"

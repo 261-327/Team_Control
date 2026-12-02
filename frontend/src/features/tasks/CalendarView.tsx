@@ -223,7 +223,11 @@ export function CalendarView() {
               <i className="filter-dot" />
             )}
           </Button>
-          <div hidden={!filtersOpen} id="calendar-filters" className={`calendar-filters ${filtersOpen ? "is-open" : ""}`}>
+          <div
+            hidden={!filtersOpen}
+            id="calendar-filters"
+            className={`calendar-filters ${filtersOpen ? "is-open" : ""}`}
+          >
             <label className="sr-only" htmlFor="calendar-project">
               Проект
             </label>

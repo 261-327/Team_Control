@@ -36,7 +36,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [projectsExpanded, setProjectsExpanded] = useState(true);
   const [help, setHelp] = useState(false);
-  const [assistant, setAssistant] = useState<{ message?: string; mode?: AssistantMode; attachmentId?: string } | null>(null);
+  const [assistant, setAssistant] = useState<{
+    message?: string;
+    mode?: AssistantMode;
+    attachmentId?: string;
+  } | null>(null);
   const [taskForm, setTaskForm] = useState<{
     projectId?: string;
     task?: Task;
@@ -118,24 +122,42 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         openAssistant: (message, options) => setAssistant({ message, ...options }),
       }}
     >
-      <div className="app-shell" data-sidebar={sidebar} data-collapsed={collapsed} data-compact={compact}>
+      <div
+        className="app-shell"
+        data-sidebar={sidebar}
+        data-collapsed={collapsed}
+        data-compact={compact}
+      >
         <a className="skip-link" href="#main-content">
           Перейти к содержимому
         </a>
         <div className="workspace-main">
           <header className={`topbar edition-header${sidebar ? " workspace-rail" : ""}`}>
-            <Link href="/my-tasks" className="edition-logo rail-brand" aria-label="На главную: мои задачи">
+            <Link
+              href="/my-tasks"
+              className="edition-logo rail-brand"
+              aria-label="На главную: мои задачи"
+            >
               <Logo />
             </Link>
-            <nav id="space-navigation" className="edition-nav rail-sections" aria-label="Разделы пространства">
+            <nav
+              id="space-navigation"
+              className="edition-nav rail-sections"
+              aria-label="Разделы пространства"
+            >
               {navigation}
             </nav>
             {sidebar && data.projects.length > 0 && (
               <nav className="rail-projects" aria-label="Мои проекты">
                 <h2>Мои проекты</h2>
                 {data.projects.map((item) => (
-                  <Link key={item.id} href={`/projects/${item.id}`} aria-current={project?.id === item.id ? "location" : undefined}>
-                    <span className={`project-dot ${item.color}`} />{item.name}
+                  <Link
+                    key={item.id}
+                    href={`/projects/${item.id}`}
+                    aria-current={project?.id === item.id ? "location" : undefined}
+                  >
+                    <span className={`project-dot ${item.color}`} />
+                    {item.name}
                   </Link>
                 ))}
               </nav>
@@ -148,7 +170,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 aria-keyshortcuts="Meta+K Control+K"
                 onClick={() => setSearch(true)}
               >
-                <Icon name="search" size={17} /><span className="rail-action-label">Поиск</span>
+                <Icon name="search" size={17} />
+                <span className="rail-action-label">Поиск</span>
               </button>
               <NotificationsBell key={data.sessionId} attention={attention} />
               <button
@@ -161,12 +184,26 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Icon name="sparkles" size={17} />
                 <strong>Сипи AI</strong>
               </button>
-              <button type="button" className="icon-button" aria-label="Открыть меню" title="Открыть меню"
-                aria-haspopup="dialog" aria-expanded={menuOpen} onClick={() => setMenuOpen(true)}>
-                <Icon name="menu" size={18} /><span className="rail-secondary-label">Меню</span>
+              <button
+                type="button"
+                className="icon-button"
+                aria-label="Открыть меню"
+                title="Открыть меню"
+                aria-haspopup="dialog"
+                aria-expanded={menuOpen}
+                onClick={() => setMenuOpen(true)}
+              >
+                <Icon name="menu" size={18} />
+                <span className="rail-secondary-label">Меню</span>
               </button>
-              <Link className="topbar-avatar" href="/profile" title="Открыть профиль" aria-label="Открыть профиль">
-                <Avatar user={user} /><span className="rail-secondary-label">Профиль</span>
+              <Link
+                className="topbar-avatar"
+                href="/profile"
+                title="Открыть профиль"
+                aria-label="Открыть профиль"
+              >
+                <Avatar user={user} />
+                <span className="rail-secondary-label">Профиль</span>
                 <div>
                   <strong>{user.name}</strong>
                   <span>
@@ -185,10 +222,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             )}
             {sidebar && (
-              <button className="rail-toggle icon-button" aria-expanded={!collapsed} aria-controls="space-navigation"
+              <button
+                className="rail-toggle icon-button"
+                aria-expanded={!collapsed}
+                aria-controls="space-navigation"
                 aria-label={collapsed ? "Показать боковую панель" : "Скрыть боковую панель"}
                 title={collapsed ? "Показать боковую панель" : "Скрыть боковую панель"}
-                onClick={() => setCollapsed(!collapsed)}>
+                onClick={() => setCollapsed(!collapsed)}
+              >
                 <Icon name={collapsed ? "menu" : "back"} size={18} />
                 {collapsed ? "Разделы" : "Свернуть панель"}
               </button>

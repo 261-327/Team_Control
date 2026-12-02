@@ -330,23 +330,33 @@ export function MyTasksView() {
   const data = useReadyData();
   const ui = useUi();
   const [mode, setMode] = useState("Список");
-  const [scope, setScope] = useState<"Открытые" | "Требуют внимания" | "Завершённые" | "Скрытые задачи">("Открытые");
+  const [scope, setScope] = useState<
+    "Открытые" | "Требуют внимания" | "Завершённые" | "Скрытые задачи"
+  >("Открытые");
   const [filters, setFilters] = useState(defaultFilters);
   const [chosen, setChosen] = useState("");
   const [pinned, togglePin] = useTaskSelection(data.sessionId!, "focus-task");
   const [hidden, toggleHidden] = useTaskSelection(data.sessionId!, "hidden-task");
   const [limit, setLimit] = useState(30);
   const mine = data.tasks.filter((task) => isAssigned(task, data.sessionId));
-  const visible = mine.filter(task => !hidden.includes(task.id));
+  const visible = mine.filter((task) => !hidden.includes(task.id));
   const active = visible.filter((task) => task.status !== "done");
   const closed = visible.filter((task) => task.status === "done");
   const attention = active.filter(
     (task) => Date.parse(task.deadlineAt) < Date.parse(data.now) + 7 * 86400000,
   );
-  const scopes = { Открытые: active, "Требуют внимания": attention, Завершённые: closed, "Скрытые задачи": mine.filter(task => hidden.includes(task.id)) };
+  const scopes = {
+    Открытые: active,
+    "Требуют внимания": attention,
+    Завершённые: closed,
+    "Скрытые задачи": mine.filter((task) => hidden.includes(task.id)),
+  };
   const filtered = filterTasks(scopes[scope], filters, data);
   const groups = [
-    { name: "Закреплено", items: filtered.filter((t) => pinned.includes(t.id) && t.status !== "done") },
+    {
+      name: "Закреплено",
+      items: filtered.filter((t) => pinned.includes(t.id) && t.status !== "done"),
+    },
   ];
   const buckets = new Map<string, Task[]>();
   for (const task of filtered) {
@@ -388,10 +398,15 @@ export function MyTasksView() {
         >
           Открыть задачу <Icon name="arrow" size={16} />
         </Link>
-        <button className="btn btn-ghost" onClick={() => {
-          toggleHidden(selected.id);
-          ui.notify(hidden.includes(selected.id) ? "Задача возвращена в список" : "Задача скрыта");
-        }}>
+        <button
+          className="btn btn-ghost"
+          onClick={() => {
+            toggleHidden(selected.id);
+            ui.notify(
+              hidden.includes(selected.id) ? "Задача возвращена в список" : "Задача скрыта",
+            );
+          }}
+        >
           {hidden.includes(selected.id) ? "Вернуть в список" : "Скрыть задачу"}
         </button>
         {selected.status !== "done" && (

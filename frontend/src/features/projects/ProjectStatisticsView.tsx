@@ -20,9 +20,7 @@ export function ProjectStatisticsView() {
   return (
     <section aria-label="Статистика задач проекта" className="panel statistics-panel">
       <h2>Статистика задач</h2>
-      <p className="muted">
-        Включены все задачи проекта, независимо от фильтров доски.
-      </p>
+      <p className="muted">Включены все задачи проекта, независимо от фильтров доски.</p>
       <div className="statistics-summary">
         {[
           ["Всего задач", stats.total],
