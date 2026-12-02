@@ -1642,8 +1642,10 @@ select:focus {
     font-size: 13px;
   }
 }
-/* Project tabs stay inside their container without an inner scroll bar. */
+/* Wrap desktop tabs when needed; mobile tabs keep their compact icon row. */
 .project-tabs {
+  flex-wrap: wrap;
+  row-gap: 0;
   width: 100%;
   max-width: 100%;
   min-width: 0;
@@ -1655,6 +1657,7 @@ select:focus {
 @media (max-width: 760px) {
   .project-tabs {
     display: flex;
+    flex-wrap: nowrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: 5px;
