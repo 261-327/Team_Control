@@ -169,6 +169,11 @@ function Meetings({ projectId }: { projectId: string }) {
         До 10 минут и 3 МБ на запись. Текст доступен команде проекта; аудио удаляется после успешной
         обработки.
       </p>
+      {list?.dailyLimit && (
+        <p className="muted">
+          Пробный режим: {list.dailyLimit} расшифровки за 24 часа для всех проектов вместе.
+        </p>
+      )}
       {!list && !error && <p role="status">Проверяем доступность распознавания…</p>}
       {list && !list.ready && (
         <p className="meeting-notice" role="status">
@@ -248,7 +253,11 @@ function Meetings({ projectId }: { projectId: string }) {
           Запускайте запись с согласия участников. Микрофон работает только после нажатия кнопки.
         </p>
         {file && <AudioPreview file={file} />}
-        {action.busy && <p role="status">Загрузка: {percent}%</p>}
+        {action.busy && (
+          <p role="status">
+            {percent < 100 ? `Загрузка: ${percent}%` : "Запись загружена. Дожидаемся расшифровки…"}
+          </p>
+        )}
         <Button
           disabled={!list?.ready || !file || !title.trim() || recording || starting || action.busy}
         >

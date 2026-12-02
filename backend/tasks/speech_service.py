@@ -16,12 +16,7 @@ from django.utils import timezone
 from .memberships import accessible
 from .models import MeetingRecording, SpeechWorker, Project, delete_private_file
 
-MODEL_FILES = {
-    "gigaam_v3_e2e_rnnt_encoder_int8.onnx": "2cac62d0c270bd128f898f2be1a2d34780d524a6e9483888ebac7b00f97410f1",
-    "gigaam_v3_e2e_rnnt_decoder.onnx": "781971998e6a355d6a714f6932a30eab295e7ba0d14fd7e0f78c83b87e811860",
-    "gigaam_v3_e2e_rnnt_joint.onnx": "602ff7017a93311aad34df1437c8d7f49911353c13d6eae7a6ee7b041339465c",
-    "gigaam_v3_e2e_rnnt_tokens.txt": "7ddf22514c42c531358182c81446a8159771e9921019f09ae743ea622d40221d",
-}
+from .speech_service_manifest import MODEL_FILES
 
 
 def claim(worker):
@@ -43,6 +38,11 @@ def run_process(command, item, worker, output, timeout):
             "PATH", "HOME", "TMPDIR", "SYSTEMROOT", "TEMP", "TMP", "LANG",
             "HF_HUB_OFFLINE", "HF_HUB_DISABLE_TELEMETRY", "SVYAZ_LOW_MEMORY"
         )}
+        packages = settings.BASE_DIR / ".speech-packages"
+        if packages.is_dir():
+            env["PYTHONPATH"] = str(packages)
+        if settings.SPEECH_EXECUTION == "request":
+            env["SVYAZ_LOW_MEMORY"] = "1"
         process = subprocess.Popen(command, stdout=log, stderr=subprocess.DEVNULL, env=env)
         started = time.monotonic()
         try:
@@ -92,7 +92,7 @@ def parse_result(raw):
     return transcript, segments, duration
 
 
-def process_recording(item, worker):
+def process_recording(item, worker, timeouts=(90, 1800)):
     try:
         with tempfile.TemporaryDirectory(prefix="sipi-speech-") as directory:
             root = Path(directory)
@@ -101,11 +101,11 @@ def process_recording(item, worker):
                 source.write_bytes(file.read(3 * 1024 * 1024 + 1))
             if source.stat().st_size > 3 * 1024 * 1024:
                 raise ValueError("Размер записи превышает 3 МБ.")
-            run_process([sys.executable, str(Path(__file__).with_name("speech_decode.py")), str(source), str(audio)], item, worker, root / "decode.log", 90)
+            run_process([sys.executable, str(Path(__file__).with_name("speech_decode.py")), str(source), str(audio)], item, worker, root / "decode.log", timeouts[0])
             run_process([
                 sys.executable, str(Path(__file__).parent / "vendor/svyaz/gigaam_transcribe.py"),
                 str(audio), str(Path(settings.SPEECH_MODEL_PATH).resolve()), "false", "0",
-            ], item, worker, output, 1800)
+            ], item, worker, output, timeouts[1])
             transcript, segments, duration = parse_result(output.read_text())
         with transaction.atomic():
             Project.objects.select_for_update().get(pk=item.project_id)

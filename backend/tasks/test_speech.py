@@ -213,3 +213,73 @@ class SpeechTests(TestCase):
         self.assertEqual(FileBlob.objects.count(), 0)
         result = self.client.get(f"/api/recordings/{item.pk}/").json()["recording"]
         self.assertEqual(result["transcript"], item.transcript)
+
+    @override_settings(SPEECH_EXECUTION="request")
+    def test_request_mode_finishes_upload_and_is_idempotent(self):
+        def fake_process(command, item, worker, path, timeout):
+            Path(path).write_text(output())
+        ident = uuid.uuid4()
+        with patch("tasks.speech_request.model_ready", return_value=True), patch("tasks.speech_service.run_process", side_effect=fake_process) as run:
+            response = self.upload(ident)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["recording"]["status"], "ready")
+            self.assertEqual(self.upload(ident).json()["recording"]["status"], "ready")
+            self.assertEqual(run.call_count, 2)
+            self.assertEqual([c.args[-1] for c in run.call_args_list], [10, 55])
+        self.assertEqual(FileBlob.objects.count(), 0)
+
+    @override_settings(SPEECH_EXECUTION="request", SPEECH_REQUEST_DAILY_LIMIT=1)
+    def test_request_daily_budget_is_shared(self):
+        def fake_process(command, item, worker, path, timeout):
+            Path(path).write_text(output())
+        with patch("tasks.speech_request.model_ready", return_value=True), patch("tasks.speech_service.run_process", side_effect=fake_process):
+            self.assertEqual(self.upload().json()["recording"]["status"], "ready")
+            self.client.force_login(self.member)
+            result = self.upload().json()["recording"]
+            self.assertEqual(result["status"], "failed")
+            self.assertIn("лимит", result["error"])
+        self.assertEqual(FileBlob.objects.count(), 1)
+
+    @override_settings(SPEECH_EXECUTION="request")
+    def test_request_busy_and_stale_recovery(self):
+        from .speech_request import REQUEST_WORKER
+        worker = SpeechWorker.objects.create(pk=REQUEST_WORKER)
+        busy = MeetingRecording.objects.create(project=self.project, owner=self.owner, title="Running", status="running", worker=worker)
+        with patch("tasks.speech_request.model_ready", return_value=True), patch("tasks.speech_service.run_process") as run:
+            result = self.upload().json()["recording"]
+            self.assertEqual(result["status"], "failed")
+            self.assertIn("другая запись", result["error"])
+            run.assert_not_called()
+        SpeechWorker.objects.filter(pk=worker.pk).update(heartbeat=timezone.now() - timedelta(minutes=2))
+        def fake_process(command, item, worker, path, timeout):
+            Path(path).write_text(output())
+        with patch("tasks.speech_request.model_ready", return_value=True), patch("tasks.speech_service.run_process", side_effect=fake_process):
+            response = self.client.post(f'/api/recordings/{result["id"]}/retry/', "{}", content_type="application/json")
+            self.assertEqual(response.json()["recording"]["status"], "ready")
+        busy.refresh_from_db()
+        self.assertEqual(busy.status, "failed")
+
+    @override_settings(SPEECH_EXECUTION="request")
+    def test_request_missing_model_and_timeout_fail_closed(self):
+        with patch("tasks.speech_request.model_ready", return_value=False):
+            self.assertEqual(self.upload().status_code, 503)
+        with patch("tasks.speech_request.model_ready", return_value=True), patch("tasks.speech_service.run_process", side_effect=ValueError("Превышено время обработки.")):
+            response = self.upload()
+            self.assertEqual(response.json()["recording"]["status"], "failed")
+            self.assertEqual(FileBlob.objects.count(), 1)
+
+    @override_settings(SPEECH_EXECUTION="request")
+    @skipUnless(os.environ.get("SPEECH_TEST_AUDIO") and os.environ.get("SPEECH_TEST_MODEL"), "Requires an explicit synthetic audio fixture and installed GigaAM model")
+    def test_real_model_in_request(self):
+        from .speech_request import model_ready
+        model_ready.cache_clear()
+        try:
+            with override_settings(SPEECH_MODEL_PATH=os.environ["SPEECH_TEST_MODEL"]):
+                self.assertTrue(model_ready())
+                response = self.upload(file=SimpleUploadedFile("fixture.wav", Path(os.environ["SPEECH_TEST_AUDIO"]).read_bytes(), "audio/wav"))
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()["recording"]["status"], "ready", response.content)
+            self.assertIn("прототип", response.json()["recording"]["transcript"].lower())
+            self.assertEqual(FileBlob.objects.count(), 0)
+        finally:
+            model_ready.cache_clear()
