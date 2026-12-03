@@ -2,6 +2,7 @@ package com.example.sipi_ai.ui.main
 
 import android.content.Intent
 import android.graphics.Color
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
@@ -32,31 +33,30 @@ import com.example.sipi_ai.ui.team.TeamOverviewActivity
 import com.example.sipi_ai.ui.common.showStats
 import com.example.sipi_ai.util.initials
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.example.sipi_ai.ui.tasks.UnassignedTasksActivity
 
-private data class Tab(val menuItemId: Int, val tab: TaskTab)
 
 class MainActivity : AppCompatActivity(), TaskFragment.StatsHost {
 
-    private val tabs = listOf(
-        Tab(R.id.nav_urgent, TaskTab.URGENT),
-        Tab(R.id.nav_todo, TaskTab.TODO),
-        Tab(R.id.nav_in_progress, TaskTab.IN_PROGRESS),
-        Tab(R.id.nav_review, TaskTab.REVIEW),
-        Tab(R.id.nav_done, TaskTab.DONE),
-    )
+
 
     private lateinit var binding: ActivityMainBinding
     private lateinit var header: NavHeaderBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge(statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT))
+        val darkTheme = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+        val systemBars = if (darkTheme) {
+            SystemBarStyle.dark(Color.TRANSPARENT)
+        } else {
+            SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+        }
+        enableEdgeToEdge(statusBarStyle = systemBars, navigationBarStyle = systemBars)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         setUpToolbarAndDrawer()
         setUpTabs()
-        binding.fabAssistant.setOnClickListener { openAssistant() }
         ApiClient.initialize(this)
     }
 
@@ -64,7 +64,8 @@ class MainActivity : AppCompatActivity(), TaskFragment.StatsHost {
         super.onResume()
         ApiClient.loadSnapshot { result ->
             result.onSuccess { snapshot ->
-                if (snapshot.optString("sessionId").isBlank()) {
+                if (!ApiClient.hasAuthenticatedSession(snapshot)) {
+                    ApiClient.clearLocalAccountState()
                     startActivity(Intent(this, com.example.sipi_ai.ui.register.LoginActivity::class.java).apply {
                         flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                     })
@@ -76,7 +77,9 @@ class MainActivity : AppCompatActivity(), TaskFragment.StatsHost {
                 refreshStats()
                 supportFragmentManager.fragments.filterIsInstance<TaskFragment>().forEach { it.refreshTasks() }
             }.onFailure {
-                android.widget.Toast.makeText(this, it.message ?: "Не удалось загрузить данные с сервера", android.widget.Toast.LENGTH_LONG).show()
+                if (it !is ApiClient.SessionExpiredException) {
+                    android.widget.Toast.makeText(this, it.message ?: "Не удалось загрузить данные с сервера", android.widget.Toast.LENGTH_LONG).show()
+                }
             }
         }
     }
@@ -107,11 +110,14 @@ class MainActivity : AppCompatActivity(), TaskFragment.StatsHost {
         binding.statsRow.showStats(
             listOf(
                 R.string.stat_open to mine.count { it.status != TaskStatus.DONE },
-                R.string.stat_today to mine.count { TaskRepository.isDueToday(it) },
-                R.string.stat_overdue to mine.count { TaskRepository.isOverdue(it) },
+                R.string.stat_today to mine.count { TaskRepository.isUrgent(it) },
                 R.string.stat_done to mine.count { it.status == TaskStatus.DONE },
             ),
-        )
+        ) { index ->
+            val filter = TaskFragment.DashboardFilter.entries[index]
+            supportFragmentManager.fragments.filterIsInstance<TaskFragment>()
+                .forEach { it.setDashboardFilter(filter) }
+        }
     }
 
     private fun setUpToolbarAndDrawer() {
@@ -174,21 +180,39 @@ class MainActivity : AppCompatActivity(), TaskFragment.StatsHost {
     }
 
     private fun setUpTabs() {
-        binding.viewPager.adapter = TaskPagerAdapter(this, tabs.map { it.tab })
+        // Главный экран — один список «Мои задачи», листать его не нужно
+        binding.viewPager.isUserInputEnabled = false
+        binding.viewPager.adapter = TaskPagerAdapter(this, listOf(TaskTab.ALL))
 
-        binding.viewPager.registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
-            override fun onPageSelected(position: Int) {
-                binding.bottomNavigationView.menu.findItem(tabs[position].menuItemId).isChecked = true
-            }
-        })
+        // На главном экране ни одна кнопка нижнего меню не выделена
+        val menu = binding.bottomNavigationView.menu
+        menu.setGroupCheckable(Menu.NONE, true, false)
+        for (i in 0 until menu.size()) {
+            menu.getItem(i).isChecked = false
+        }
 
         binding.bottomNavigationView.setOnItemSelectedListener { item ->
-            val page = tabs.indexOfFirst { it.menuItemId == item.itemId }
-            if (page != -1) binding.viewPager.currentItem = page
-            page != -1
+            when (item.itemId) {
+                R.id.nav_bottom_projects -> {
+                    startActivity(Intent(this, ProjectsActivity::class.java))
+                    false // выделение не переключаем
+                }
+                R.id.nav_todo -> {
+                    startActivity(Intent(this, UnassignedTasksActivity::class.java))
+                    false
+                }
+                R.id.nav_bottom_calendar -> {
+                    startActivity(Intent(this, CalendarActivity::class.java))
+                    false
+                }
+                R.id.nav_bottom_ai -> {
+                    openAssistant()
+                    false
+                }
+                else -> false
+            }
         }
     }
-
     private companion object {
         const val GROUP_PROJECTS = 7001
         const val PROJECT_ITEM_BASE = 10_000

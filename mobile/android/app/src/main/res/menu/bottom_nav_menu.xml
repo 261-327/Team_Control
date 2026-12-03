@@ -2,9 +2,9 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
 
     <item
-        android:id="@+id/nav_urgent"
-        android:icon="@drawable/ic_priority_high"
-        android:title="@string/tab_urgent" />
+        android:id="@+id/nav_bottom_projects"
+        android:icon="@drawable/ic_folder"
+        android:title="@string/nav_bottom_projects" />
 
     <item
         android:id="@+id/nav_todo"
@@ -12,18 +12,13 @@
         android:title="@string/nav_todo" />
 
     <item
-        android:id="@+id/nav_in_progress"
-        android:icon="@drawable/ic_autorenew"
-        android:title="@string/tab_in_progress" />
+        android:id="@+id/nav_bottom_calendar"
+        android:icon="@drawable/ic_calendar"
+        android:title="@string/nav_bottom_calendar" />
 
     <item
-        android:id="@+id/nav_review"
-        android:icon="@drawable/ic_assignment"
-        android:title="@string/tab_review" />
-
-    <item
-        android:id="@+id/nav_done"
-        android:icon="@drawable/ic_check_circle"
-        android:title="@string/tab_done" />
+        android:id="@+id/nav_bottom_ai"
+        android:icon="@drawable/ic_sparkle"
+        android:title="@string/nav_bottom_ai" />
 
 </menu>

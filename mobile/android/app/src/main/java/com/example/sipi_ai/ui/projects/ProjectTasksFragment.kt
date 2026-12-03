@@ -12,6 +12,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.example.sipi_ai.R
 import com.example.sipi_ai.data.Directions
 import com.example.sipi_ai.data.ApiClient
+import com.example.sipi_ai.data.Members
+import com.example.sipi_ai.data.ProjectRepository
 import com.example.sipi_ai.data.Task
 import com.example.sipi_ai.data.TaskRepository
 import com.example.sipi_ai.data.TaskStatus
@@ -19,11 +21,13 @@ import com.example.sipi_ai.data.UserStore
 import com.example.sipi_ai.databinding.FragmentProjectTasksBinding
 import com.example.sipi_ai.databinding.ViewBoardColumnBinding
 import com.example.sipi_ai.ui.common.openTask
+import com.example.sipi_ai.ui.common.confirmTaskSubmitForReview
+import com.example.sipi_ai.ui.common.confirmTakeTask
 import com.example.sipi_ai.ui.tasks.TaskAdapter
 import com.example.sipi_ai.ui.tasks.style
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
-
+import com.example.sipi_ai.ui.common.showStatusSheet
 /** Вкладка «Задачи»: доска из четырёх колонок или обычный список, поиск и фильтр по направлению. */
 class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
 
@@ -35,11 +39,18 @@ class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
     private var listMode = false
 
     private val listAdapter = TaskAdapter(onClick = { task -> requireContext().openTask(task.id) })
-    private val columnAdapters = TaskStatus.entries.associateWith {
+    private val columnAdapters = TaskStatus.entries.associateWith { status ->
         BoardCardAdapter(
             onOpen = { task -> requireContext().openTask(task.id) },
-            onMove = { task, status -> move(task, status) },
-            onDelete = { task -> confirmDelete(task) },
+            onChangeStatus = { task ->
+                requireContext().showStatusSheet(task) { status -> move(task, status) }
+            },
+            canChangeStatus = { task -> TaskRepository.canChangeStatus(task) },
+            onTakeTask = { task -> takeTask(task) },
+            canTakeTask = { task ->
+                task.status == TaskStatus.TODO && task.assigneeId == null &&
+                ProjectRepository.get(task.projectId)?.memberIds?.contains(Members.ME_ID) == true
+            },
         )
     }
     private val columns = mutableMapOf<TaskStatus, ViewBoardColumnBinding>()
@@ -135,6 +146,18 @@ class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
     }
 
     private fun move(task: Task, status: TaskStatus) {
+        if (!TaskRepository.canChangeStatus(task)) {
+            Snackbar.make(requireView(), R.string.board_no_permission, Snackbar.LENGTH_LONG).show()
+            return
+        }
+        if (status == TaskStatus.REVIEW && task.status != TaskStatus.REVIEW) {
+            requireContext().confirmTaskSubmitForReview(task) { moveConfirmed(task, status) }
+            return
+        }
+        moveConfirmed(task, status)
+    }
+
+    private fun moveConfirmed(task: Task, status: TaskStatus) {
         val previous = task.status
         val wire = status.toWireStatus()
         val reason = if (previous == TaskStatus.REVIEW && status == TaskStatus.IN_PROGRESS)
@@ -156,6 +179,20 @@ class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
                     }.show()
             }.onFailure { Snackbar.make(requireView(), it.message ?: "Не удалось переместить задачу", Snackbar.LENGTH_LONG).show() }
         }, reason)
+    }
+
+    private fun takeTask(task: Task) {
+        requireContext().confirmTakeTask(task) {
+            ApiClient.takeTask(task.id) { result ->
+                result.onSuccess {
+                    ApiClient.applyMutation(it, UserStore(requireContext()))
+                    render()
+                    Snackbar.make(requireView(), R.string.task_taken, Snackbar.LENGTH_LONG).show()
+                }.onFailure {
+                    Snackbar.make(requireView(), it.message ?: "Не удалось взять задачу", Snackbar.LENGTH_LONG).show()
+                }
+            }
+        }
     }
 
     private fun confirmDelete(task: Task) {

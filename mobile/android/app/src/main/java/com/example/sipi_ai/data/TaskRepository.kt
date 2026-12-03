@@ -1,12 +1,11 @@
 package com.example.sipi_ai.data
 
-import com.example.sipi_ai.util.daysUntil
 import com.example.sipi_ai.util.isSameDay
 import com.example.sipi_ai.util.startOfDay
 
 object TaskRepository {
 
-    const val URGENT_DAYS_BEFORE_DEADLINE = 2
+    const val URGENT_WINDOW_MILLIS = 24L * 60 * 60 * 1000
 
     private val tasks = mutableListOf<Task>()
     private val counters = mutableMapOf<Long, Int>()
@@ -31,16 +30,44 @@ object TaskRepository {
 
     /** «Мои задачи» — те, где исполнитель текущий пользователь. */
     fun mine(): List<Task> = tasks.filter { it.assigneeId == Members.ME_ID }
+    fun unassigned(): List<Task> = tasks.filter { it.assigneeId == null }
+
+    fun canChangeStatus(task: Task): Boolean {
+        val project = ProjectRepository.get(task.projectId) ?: return false
+        // Владелец проекта — всегда может
+        if (project.ownerId == Members.ME_ID) return true
+        // Назначенный исполнитель — может менять свой статус
+        if (task.assigneeId == Members.ME_ID) return true
+        // Любой участник — может брать БЕЗИСПОЛНИТЕЛЕМ задачи (взять в работу)
+        return task.assigneeId == null && project.memberIds.contains(Members.ME_ID)
+    }
+
+    /** Взять неназначенную задачу: назначить на текущего пользователя и сменить статус на IN_PROGRESS */
+    fun takeTask(taskId: Long): Boolean {
+        val index = tasks.indexOfFirst { it.id == taskId }
+        if (index == -1) return false
+        val task = tasks[index]
+        if (task.assigneeId != null) return false
+        if (task.status != TaskStatus.TODO) return false
+        val now = System.currentTimeMillis()
+        tasks[index] = task.copy(
+            assigneeId = Members.ME_ID,
+            status = TaskStatus.IN_PROGRESS,
+            history = task.history + HistoryEntry("Задача взята в работу", now)
+        )
+        return true
+    }
 
     fun isUrgent(task: Task): Boolean {
         val deadline = task.deadlineMillis ?: return false
-        val active = task.status == TaskStatus.TODO || task.status == TaskStatus.IN_PROGRESS
-        return active && daysUntil(deadline) <= URGENT_DAYS_BEFORE_DEADLINE
+        val activeWork = task.status == TaskStatus.TODO || task.status == TaskStatus.IN_PROGRESS
+        return activeWork && deadline - System.currentTimeMillis() <= URGENT_WINDOW_MILLIS
     }
 
     fun isOverdue(task: Task, nowMillis: Long = System.currentTimeMillis()): Boolean {
         val deadline = task.deadlineMillis ?: return false
-        return task.status != TaskStatus.DONE && deadline < nowMillis
+        val activeWork = task.status == TaskStatus.TODO || task.status == TaskStatus.IN_PROGRESS
+        return activeWork && deadline < nowMillis
     }
 
     fun isDueToday(task: Task): Boolean {
@@ -49,6 +76,8 @@ object TaskRepository {
     }
 
     fun belongsTo(task: Task, tab: TaskTab): Boolean = when (tab) {
+        TaskTab.ALL -> true
+        TaskTab.UNASSIGNED -> task.assigneeId == null
         TaskTab.URGENT -> isUrgent(task)
         TaskTab.TODO -> task.status == TaskStatus.TODO && !isUrgent(task)
         TaskTab.IN_PROGRESS -> task.status == TaskStatus.IN_PROGRESS && !isUrgent(task)
