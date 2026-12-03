@@ -539,3 +539,16 @@ class MeetingRecording(models.Model):
 def remove_meeting_recording_file(sender, instance, **kwargs):
     if instance.file.name:
         delete_private_file(instance)
+
+
+class TaskTransferRequest(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="transfer_requests")
+    requester = models.ForeignKey(WorkspaceUser, on_delete=models.CASCADE, related_name="requested_task_transfers")
+    recipient = models.ForeignKey(WorkspaceUser, on_delete=models.CASCADE, related_name="received_task_transfers")
+    assignee_ids = models.JSONField(default=list)
+    status = models.CharField(max_length=16, default="pending", choices=[("pending", "Ожидает"), ("accepted", "Принято"), ("declined", "Отклонено"), ("cancelled", "Отменено")])
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["task", "requester", "recipient"], condition=models.Q(status="pending"), name="unique_pending_task_transfer")]

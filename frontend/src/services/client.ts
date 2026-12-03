@@ -247,6 +247,29 @@ class HttpClient implements DataClient {
   updateProfile = async (name: string, bio: string) => {
     await this.mutate("profile", "PATCH", { name, bio });
   };
+  claimTask = async (taskId: string) => {
+    await this.mutate(`tasks/${taskId}/claim`, "POST", {});
+  };
+  taskTransfers = (taskId: string) =>
+    this.request<{ requests: import("@/types/domain").TaskTransferRequest[] }>(
+      `tasks/${taskId}/transfer-requests`,
+    );
+  requestTaskTransfer = (taskId: string, recipientId: string) =>
+    this.request<{ requests: import("@/types/domain").TaskTransferRequest[] }>(
+      `tasks/${taskId}/transfer-requests`,
+      "POST",
+      { recipientId },
+    );
+  respondTaskTransfer = (
+    taskId: string,
+    requestId: string,
+    action: "accept" | "decline" | "cancel",
+  ) =>
+    this.mutate<{ requests: import("@/types/domain").TaskTransferRequest[] }>(
+      `tasks/${taskId}/transfer-requests/${requestId}/respond`,
+      "POST",
+      { action },
+    );
   createTask = async (input: TaskInput) =>
     (await this.mutate<{ task: Task }>("tasks", "POST", input)).task;
   updateTask = async (id: string, input: TaskInput) => {

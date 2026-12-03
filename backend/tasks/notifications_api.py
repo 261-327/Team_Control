@@ -47,6 +47,12 @@ def incoming_notifications(user):
             "description": "Новые комментарии к задаче", "createdAt": notice.comment.created_at.isoformat(),
             "projectId": str(task.column.board.project_id), "taskId": str(task.pk),
         })
+    from .models import TaskTransferRequest
+    transfers = TaskTransferRequest.objects.filter(recipient=user,status='pending',expires_at__gt=timezone.now(),task__column__board__project__in=accessible(user)).select_related('task__column__board','requester')
+    for transfer in transfers:
+        if transfer.assignee_ids != sorted(transfer.task.assignees.values_list('pk',flat=True)):
+            continue
+        rows.append({'id':str(transfer.pk),'kind':'task_transfer','title':transfer.task.title,'description':f'{transfer.requester.get_full_name() or transfer.requester.username} просит передать ваше назначение','createdAt':transfer.created_at.isoformat(),'projectId':str(transfer.task.column.board.project_id),'taskId':str(transfer.task_id)})
     return sorted(rows, key=lambda row: row['createdAt'], reverse=True)
 
 
