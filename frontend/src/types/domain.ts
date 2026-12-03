@@ -166,7 +166,7 @@ export type AssistantHistory = {
 
 export type NotificationItem = {
   id: string;
-  kind: "colleague" | "project" | "legacy_project" | "comment";
+  kind: "colleague" | "project" | "legacy_project" | "comment" | "task_transfer";
   taskId?: string;
   title: string;
   description: string;
@@ -193,3 +193,13 @@ export interface MeetingRecordings {
   maxSeconds: number;
   recordings: MeetingRecording[];
 }
+
+export type TaskTransferRequest = {
+  id: string;
+  requesterId: string;
+  requesterName: string;
+  recipientId: string;
+  recipientName: string;
+  status: string;
+  expiresAt: string;
+};

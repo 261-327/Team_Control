@@ -164,7 +164,7 @@ export function NotificationsBell({ attention }: { attention: Task[] }) {
             <>
               {loading && <p className="muted">Загрузка уведомлений…</p>}
               {items
-                .filter((item) => item.kind !== "comment")
+                .filter((item) => item.kind !== "comment" && item.kind !== "task_transfer")
                 .map((item) => (
                   <article className="notification-request" key={`${item.kind}:${item.id}`}>
                     <div className="notification-request-heading">
@@ -202,7 +202,7 @@ export function NotificationsBell({ attention }: { attention: Task[] }) {
                   </article>
                 ))}
               {items
-                .filter((item) => item.kind === "comment")
+                .filter((item) => item.kind === "comment" || item.kind === "task_transfer")
                 .map((item) => (
                   <Link
                     className="notification-item"
