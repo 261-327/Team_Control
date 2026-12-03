@@ -16,6 +16,7 @@ import com.example.sipi_ai.data.TaskTab
 import com.example.sipi_ai.databinding.FragmentTaskBinding
 import com.example.sipi_ai.ui.common.openTask
 import com.example.sipi_ai.ui.common.confirmTaskSubmitForReview
+import com.example.sipi_ai.ui.common.confirmTakeTask
 import com.example.sipi_ai.util.russianPlural
 import com.google.android.material.snackbar.Snackbar
 import android.view.ViewGroup
@@ -29,6 +30,7 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
     private val taskAdapter = TaskAdapter(
         onSubmitForReview = { task -> submitForReview(task) },
         onClick = { task -> requireContext().openTask(task.id) },
+        onTakeTask = { task -> takeTask(task) },
     )
     private var binding: FragmentTaskBinding? = null
     private var dashboardFilter: DashboardFilter? = null
@@ -126,6 +128,20 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
                     Snackbar.make(requireView(), it.message ?: "Не удалось обновить задачу", Snackbar.LENGTH_LONG).show()
                 }
             })
+        }
+    }
+
+    private fun takeTask(task: Task) {
+        requireContext().confirmTakeTask(task) {
+            ApiClient.takeTask(task.id) { result ->
+                result.onSuccess { response ->
+                    ApiClient.applyMutation(response, UserStore(requireContext()))
+                    showTasks()
+                    Snackbar.make(requireView(), R.string.task_taken, Snackbar.LENGTH_LONG).show()
+                }.onFailure {
+                    Snackbar.make(requireView(), it.message ?: "Не удалось взять задачу", Snackbar.LENGTH_LONG).show()
+                }
+            }
         }
     }
 

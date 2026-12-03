@@ -179,6 +179,26 @@
                 android:layout_height="0dp" />
 
             <androidx.appcompat.widget.AppCompatButton
+                android:id="@+id/btnTakeTask"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_button"
+                android:minWidth="0dp"
+                android:minHeight="0dp"
+                android:paddingHorizontal="16dp"
+                android:stateListAnimator="@null"
+                android:text="@string/task_btn_take"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <Space
+                android:layout_width="12dp"
+                android:layout_height="0dp" />
+
+            <androidx.appcompat.widget.AppCompatButton
                 android:id="@+id/btnSubmitReview"
                 android:layout_width="wrap_content"
                 android:layout_height="36dp"

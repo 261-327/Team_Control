@@ -162,6 +162,17 @@ object ApiClient {
         "tasks/$taskId/move/", JSONObject().put("status", status).put("reason", reason.orEmpty()), done
     ) { it }
 
+    /** Взять задачу в работу: назначить на себя + сменить статус на in_progress одним запросом */
+    fun takeTask(taskId: Long, done: (Result<JSONObject>) -> Unit) {
+        val serverUserId = app.getSharedPreferences("UserPrefs", Context.MODE_PRIVATE)
+            .getString("USER_SERVER_ID", null)?.toLongOrNull()?.toString().orEmpty()
+        post(
+            "tasks/$taskId/move/",
+            JSONObject().put("status", "in_progress").put("assigneeId", serverUserId),
+            done
+        ) { it }
+    }
+
     fun createProject(
         name: String,
         description: String,

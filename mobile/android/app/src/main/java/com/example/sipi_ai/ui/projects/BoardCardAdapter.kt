@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.example.sipi_ai.R
 import com.example.sipi_ai.data.ProjectRepository
 import com.example.sipi_ai.data.Task
+import com.example.sipi_ai.data.TaskStatus
 import com.example.sipi_ai.databinding.ItemBoardCardBinding
 import com.example.sipi_ai.ui.common.MemberNames
 import com.example.sipi_ai.ui.tasks.style
@@ -20,6 +21,8 @@ class BoardCardAdapter(
     private val onOpen: (Task) -> Unit,
     private val onChangeStatus: (Task) -> Unit,
     private val canChangeStatus: (Task) -> Boolean,
+    private val onTakeTask: (Task) -> Unit = {},
+    private val canTakeTask: (Task) -> Boolean = { false },
 ) : ListAdapter<Task, BoardCardAdapter.ViewHolder>(Diff) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder =
@@ -51,8 +54,14 @@ class BoardCardAdapter(
             binding.tvCardStatus.backgroundTintList = ColorStateList.valueOf(context.getColor(style.background))
 
             val allowed = canChangeStatus(task)
-            binding.tvCardStatus.setOnClickListener { if (allowed) onChangeStatus(task) }
-            binding.tvCardStatus.isClickable = allowed
+            val canTake = canTakeTask(task) && task.status == TaskStatus.TODO && task.assigneeId == null
+            binding.tvCardStatus.setOnClickListener {
+                when {
+                    canTake -> onTakeTask(task)
+                    allowed -> onChangeStatus(task)
+                }
+            }
+            binding.tvCardStatus.isClickable = allowed || canTake
 
             binding.root.setOnClickListener { onOpen(task) }
         }

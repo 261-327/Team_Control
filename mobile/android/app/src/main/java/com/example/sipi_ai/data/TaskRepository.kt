@@ -34,7 +34,28 @@ object TaskRepository {
 
     fun canChangeStatus(task: Task): Boolean {
         val project = ProjectRepository.get(task.projectId) ?: return false
-        return project.ownerId == Members.ME_ID || task.assigneeId == Members.ME_ID
+        // Владелец проекта — всегда может
+        if (project.ownerId == Members.ME_ID) return true
+        // Назначенный исполнитель — может менять свой статус
+        if (task.assigneeId == Members.ME_ID) return true
+        // Любой участник — может брать БЕЗИСПОЛНИТЕЛЕМ задачи (взять в работу)
+        return task.assigneeId == null && project.memberIds.contains(Members.ME_ID)
+    }
+
+    /** Взять неназначенную задачу: назначить на текущего пользователя и сменить статус на IN_PROGRESS */
+    fun takeTask(taskId: Long): Boolean {
+        val index = tasks.indexOfFirst { it.id == taskId }
+        if (index == -1) return false
+        val task = tasks[index]
+        if (task.assigneeId != null) return false
+        if (task.status != TaskStatus.TODO) return false
+        val now = System.currentTimeMillis()
+        tasks[index] = task.copy(
+            assigneeId = Members.ME_ID,
+            status = TaskStatus.IN_PROGRESS,
+            history = task.history + HistoryEntry("Задача взята в работу", now)
+        )
+        return true
     }
 
     fun isUrgent(task: Task): Boolean {

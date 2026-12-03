@@ -13,3 +13,12 @@ fun Context.confirmTaskSubmitForReview(task: Task, onConfirm: () -> Unit) {
         .setPositiveButton(R.string.task_submit_confirm_action) { _, _ -> onConfirm() }
         .show()
 }
+
+fun Context.confirmTakeTask(task: Task, onConfirm: () -> Unit) {
+    MaterialAlertDialogBuilder(this)
+        .setTitle(R.string.task_take_confirm_title)
+        .setMessage(getString(R.string.task_take_confirm_message, task.title))
+        .setNegativeButton(R.string.action_cancel, null)
+        .setPositiveButton(R.string.task_take_confirm_action) { _, _ -> onConfirm() }
+        .show()
+}

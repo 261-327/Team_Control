@@ -24,6 +24,7 @@ private const val COLLAPSED_DESCRIPTION_LINES = 3
 class TaskAdapter(
     private val onSubmitForReview: ((Task) -> Unit)? = null,
     private val onClick: ((Task) -> Unit)? = null,
+    private val onTakeTask: ((Task) -> Unit)? = null,
     private val calendarPresentation: Boolean = false,
 ) : ListAdapter<Task, TaskAdapter.TaskViewHolder>(TaskDiff) {
 
@@ -95,11 +96,17 @@ class TaskAdapter(
             binding.tvFilesInfo.isVisible = attachment.isNotEmpty()
             binding.tvFilesInfo.text = attachment
 
+            // Кнопка "Взять" для неназначенных TODO задач
+            val canTake = onTakeTask != null &&
+                task.status == TaskStatus.TODO && task.assigneeId == null
+            binding.btnTakeTask.isVisible = canTake
+            binding.btnTakeTask.setOnClickListener { onTakeTask?.invoke(task) }
+
             val canSubmit = onSubmitForReview != null &&
                 task.status != TaskStatus.REVIEW && task.status != TaskStatus.DONE
             binding.btnSubmitReview.isVisible = canSubmit
             binding.btnSubmitReview.setOnClickListener { onSubmitForReview?.invoke(task) }
-            binding.rowActions.isVisible = binding.tvFilesInfo.isVisible || binding.btnSubmitReview.isVisible
+            binding.rowActions.isVisible = binding.tvFilesInfo.isVisible || binding.btnTakeTask.isVisible || binding.btnSubmitReview.isVisible
 
             binding.root.setOnClickListener { onClick?.invoke(task) }
             binding.root.isClickable = onClick != null
