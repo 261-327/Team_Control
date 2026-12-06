@@ -451,7 +451,7 @@ export function TaskDetailView() {
                 <dt>Исполнитель</dt>
                 <dd>
                   <Avatar user={assignee} size="xs" />
-                  {assignee?.name || "Нужно назначить"}
+                  <span>{assignee?.name || "Нужно назначить"}</span>
                 </dd>
               </div>
               <div>
@@ -466,7 +466,7 @@ export function TaskDetailView() {
                 <dd>
                   <Link href={`/projects/${projectId}`}>
                     <span className={`project-dot ${project.color}`} />
-                    {project.name}
+                    <span>{project.name}</span>
                   </Link>
                 </dd>
               </div>
@@ -474,7 +474,7 @@ export function TaskDetailView() {
                 <dt>Автор</dt>
                 <dd>
                   <Avatar user={creator} size="xs" />
-                  {creator?.name || "Бывший участник"}
+                  <span>{creator?.name || "Бывший участник"}</span>
                 </dd>
               </div>
               {task.tag && (

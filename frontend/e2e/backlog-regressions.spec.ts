@@ -91,6 +91,7 @@ test("search suggests only accessible projects and help close button stays visib
   page,
 }) => {
   await mockWorkspace(page);
+  await page.addInitScript(() => localStorage.setItem("sipi-interface-show-menu", "true"));
   await page.goto("/my-tasks");
   await page.getByRole("button", { name: "Поиск по пространству", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Найти в пространстве" });

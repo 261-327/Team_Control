@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createDatabase } from "./fixtures";
+import { createDatabase, mockEmptyTaskTransfers } from "./fixtures";
 test.use({ video: "on" });
 test("file belongs to sent comment and survives reload", async ({ page }) => {
   const db = createDatabase();
@@ -33,8 +33,9 @@ test("file belongs to sent comment and survives reload", async ({ page }) => {
           : { snapshot: db, notifications: [], colleagues: [], projects: [] },
       });
   });
+  await mockEmptyTaskTransfers(page);
   await page.goto("/projects/sipi/tasks/1");
-  const file = page.locator('input[type="file"]').last();
+  const file = page.getByLabel("Прикрепить файл к комментарию (до 3 МБ)", { exact: true });
   await file.setInputFiles({
     name: "demo.txt",
     mimeType: "text/plain",

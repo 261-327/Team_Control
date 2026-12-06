@@ -28,6 +28,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useInterfacePreference("rail-collapsed");
   const [sidebar] = useInterfacePreference("sidebar");
   const [compact] = useInterfacePreference("compact");
+  const [showMenu] = useInterfacePreference("show-menu");
   const data = useData();
   const router = useRouter();
   const pathname = usePathname();
@@ -162,15 +163,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 ))}
               </nav>
             )}
-            <div className="topbar-actions" data-layout={railActions}>
+            <div className="topbar-actions" data-layout={railActions} data-show-menu={showMenu}>
               <button
-                className="search-trigger"
+                type="button"
+                className="icon-button workspace-search-button"
                 title="Поиск по пространству (Ctrl / ⌘ K)"
                 aria-label="Поиск по пространству"
                 aria-keyshortcuts="Meta+K Control+K"
                 onClick={() => setSearch(true)}
               >
-                <Icon name="search" size={17} />
+                <Icon name="search" size={20} />
                 <span className="rail-action-label">Поиск</span>
               </button>
               <NotificationsBell key={data.sessionId} attention={attention} />
@@ -184,18 +186,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <Icon name="sparkles" size={17} />
                 <strong>Сипи AI</strong>
               </button>
-              <button
-                type="button"
-                className="icon-button"
-                aria-label="Открыть меню"
-                title="Открыть меню"
-                aria-haspopup="dialog"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen(true)}
-              >
-                <Icon name="menu" size={18} />
-                <span className="rail-secondary-label">Меню</span>
-              </button>
+              {showMenu && (
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Открыть меню"
+                  title="Открыть меню"
+                  aria-haspopup="dialog"
+                  aria-expanded={menuOpen}
+                  onClick={() => setMenuOpen(true)}
+                >
+                  <Icon name="menu" size={18} />
+                  <span className="rail-secondary-label">Меню</span>
+                </button>
+              )}
               <Link
                 className="topbar-avatar"
                 href="/profile"
@@ -254,7 +258,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {toast && (
           <div className="toast" role="status">
             <Icon name="checkCircle" size={20} />
-            {toast}
+            <span>{toast}</span>
             <IconButton icon="close" label="Закрыть уведомление" onClick={() => setToast("")} />
           </div>
         )}

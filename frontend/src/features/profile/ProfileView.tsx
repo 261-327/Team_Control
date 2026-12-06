@@ -1,12 +1,10 @@
 "use client";
-import { useInterfacePreference, useRailActions } from "@/lib/use-preference";
 import { isAssigned } from "@/lib/permissions";
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useReadyData } from "@/providers/DataProvider";
-import { useTheme } from "@/providers/ThemeProvider";
 import { useUi } from "@/providers/UiContext";
 import { client } from "@/services/client";
 import { Avatar, Button, Field, FormError, useAction } from "@/components/ui";
@@ -17,12 +15,9 @@ import { professions, pluralWord } from "@/lib/format";
 
 import { EmailChangeForm } from "./EmailChangeForm";
 import { ColleaguesView } from "./ColleaguesView";
+import { AppearanceSettings } from "./AppearanceSettings";
 
 export function ProfileView() {
-  const [railActions, setRailActions] = useRailActions();
-  const [sidebar, setSidebar] = useInterfacePreference("sidebar");
-  const [rounded, setRounded] = useInterfacePreference("rounded");
-  const [compact, setCompact] = useInterfacePreference("compact");
   const data = useReadyData();
   const user = data.users.find((u) => u.id === data.sessionId)!;
   const taskCount = data.tasks.filter((t) => isAssigned(t, user.id)).length;
@@ -33,7 +28,6 @@ export function ProfileView() {
   const logoutAction = useAction();
   const ui = useUi();
   const router = useRouter();
-  const { theme, setTheme } = useTheme();
   return (
     <>
       <div className="page-heading">
@@ -84,149 +78,85 @@ export function ProfileView() {
           </section>
           <ColleaguesView />
         </div>
-        <section className="panel profile-form">
-          <h2>Личная информация</h2>
-          <section
-            id="appearance"
-            className="profile-theme-settings"
-            aria-labelledby="profile-theme-heading"
-          >
-            <div>
-              <h3 id="profile-theme-heading">Оформление</h3>
-            </div>
-            <label className="profile-theme-control" htmlFor="profile-theme">
-              <span>Тема приложения</span>
-              <select
-                id="profile-theme"
-                value={theme}
-                onChange={(event) => setTheme(event.target.value as "light" | "dark" | "system")}
-              >
-                <option value="light">Светлая</option>
-                <option value="dark">Тёмная</option>
-                <option value="system">Как на устройстве</option>
-              </select>
-            </label>
-            <label className="profile-theme-control">
-              <span>Навигация на компьютере</span>
-              <select
-                value={sidebar ? "side" : "top"}
-                onChange={(e) => setSidebar(e.target.value === "side")}
-              >
-                <option value="top">Верхняя панель</option>
-                <option value="side">Боковая панель</option>
-              </select>
-            </label>
-            {sidebar && (
-              <label className="profile-theme-control">
-                <span>Действия боковой панели</span>
-                <select value={railActions} onChange={(e) => setRailActions(e.target.value)}>
-                  <option value="list">Список с подписями</option>
-                  <option value="rows">В две строки</option>
-                  <option value="icons">Ряд иконок</option>
-                </select>
-              </label>
-            )}
-            <label className="profile-theme-control">
-              <span>Плотность интерфейса</span>
-              <select
-                value={compact ? "compact" : "normal"}
-                onChange={(e) => setCompact(e.target.value === "compact")}
-              >
-                <option value="normal">Обычная</option>
-                <option value="compact">Компактная</option>
-              </select>
-            </label>
-            <label className="profile-theme-control">
-              <span>Форма элементов</span>
-              <select
-                value={rounded ? "rounded" : "sharp"}
-                onChange={(e) => setRounded(e.target.value === "rounded")}
-              >
-                <option value="sharp">Острая</option>
-                <option value="rounded">Скруглённая</option>
-              </select>
-            </label>
-          </section>
-          <EmailChangeForm />
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void action.run(
-                () => client.updateProfile(name, bio),
-                () => ui.notify("Профиль обновлён"),
-              );
-            }}
-          >
-            <Field label="Имя и фамилия" required>
-              <input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={100}
-                required
-              />
-            </Field>
-            <Field label="Никнейм" hint="По этому нику тебя можно найти и добавить в коллеги.">
-              <input value={user.username} readOnly autoComplete="username" />
-            </Field>
-            <Field
-              label="Электронная почта"
-              hint="Новый адрес станет действующим после подтверждения"
+        <div className="profile-main">
+          <section className="panel profile-form">
+            <h2>Личная информация</h2>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void action.run(
+                  () => client.updateProfile(name, bio),
+                  () => ui.notify("Профиль обновлён"),
+                );
+              }}
             >
-              <input type="email" value={user.email} readOnly />
-            </Field>
-            <Field label="О себе" hint={`${bio.length}/500 символов`}>
-              <textarea
-                rows={5}
-                value={bio}
-                onChange={(e) => setBio(e.target.value)}
-                maxLength={500}
-                placeholder="Чем увлекаешься? Что любишь делать в команде?"
-              />
-            </Field>
-            <FormError error={action.error} />
-            <div className="form-actions">
-              <Button loading={action.busy}>
-                <Icon name="check" size={17} />
-                Сохранить изменения
-              </Button>
-            </div>
-          </form>
-          <div className="profile-project-roles">
-            <h3>Роли в проектах</h3>
-            {data.memberships
-              .filter((m) => m.userId === user.id)
-              .map((m) => (
-                <div className="profile-role-row" key={m.projectId}>
-                  <Link href={`/projects/${m.projectId}`}>
-                    <strong>{data.projects.find((p) => p.id === m.projectId)?.name}</strong>
-                  </Link>
-                  <div className="profile-role-meta">
-                    <span>
-                      Профессия:{" "}
-                      {m.profession === "other" ? m.customRole : professions[m.profession]}
-                      {m.profession === "developer" && m.specialization
-                        ? ` · ${{ ios: "iOS", android: "Android", frontend: "Фронтенд", backend: "Бэкенд" }[m.specialization] || m.specialization}`
-                        : ""}
-                    </span>
-                    <span>
-                      Права:{" "}
-                      {m.role === "leader"
-                        ? "Руководитель"
-                        : m.role === "teacher"
-                          ? "Преподаватель"
-                          : "Участник"}
-                    </span>
+              <Field label="Имя и фамилия" required>
+                <input
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  maxLength={100}
+                  required
+                />
+              </Field>
+              <Field label="Никнейм" hint="По этому нику тебя можно найти и добавить в коллеги.">
+                <input value={user.username} readOnly autoComplete="username" />
+              </Field>
+              <Field label="О себе" hint={`${bio.length}/500 символов`}>
+                <textarea
+                  rows={5}
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  maxLength={500}
+                  placeholder="Чем увлекаешься? Что любишь делать в команде?"
+                />
+              </Field>
+              <FormError error={action.error} />
+              <div className="form-actions">
+                <Button loading={action.busy}>
+                  <Icon name="check" size={17} />
+                  Сохранить изменения
+                </Button>
+              </div>
+            </form>
+            <EmailChangeForm currentEmail={user.email} />
+            <div className="profile-project-roles">
+              <h3>Роли в проектах</h3>
+              {data.memberships
+                .filter((m) => m.userId === user.id)
+                .map((m) => (
+                  <div className="profile-role-row" key={m.projectId}>
+                    <Link href={`/projects/${m.projectId}`}>
+                      <strong>{data.projects.find((p) => p.id === m.projectId)?.name}</strong>
+                    </Link>
+                    <div className="profile-role-meta">
+                      <span>
+                        Профессия:{" "}
+                        {m.profession === "other" ? m.customRole : professions[m.profession]}
+                        {m.profession === "developer" && m.specialization
+                          ? ` · ${{ ios: "iOS", android: "Android", frontend: "Фронтенд", backend: "Бэкенд" }[m.specialization] || m.specialization}`
+                          : ""}
+                      </span>
+                      <span>
+                        Права:{" "}
+                        {m.role === "leader"
+                          ? "Руководитель"
+                          : m.role === "teacher"
+                            ? "Преподаватель"
+                            : "Участник"}
+                      </span>
+                    </div>
+                    <Button variant="secondary" onClick={() => setEditingRole(m.projectId)}>
+                      Изменить роль
+                    </Button>
                   </div>
-                  <Button variant="secondary" onClick={() => setEditingRole(m.projectId)}>
-                    Изменить роль
-                  </Button>
-                </div>
-              ))}
-            {!data.memberships.some((m) => m.userId === user.id) && (
-              <p className="muted">Здесь появятся роли после присоединения к проекту.</p>
-            )}
-          </div>
-        </section>
+                ))}
+              {!data.memberships.some((m) => m.userId === user.id) && (
+                <p className="muted">Здесь появятся роли после присоединения к проекту.</p>
+              )}
+            </div>
+          </section>
+          <AppearanceSettings />
+        </div>
       </div>
     </>
   );

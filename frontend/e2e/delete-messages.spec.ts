@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createDatabase } from "./fixtures";
+import { createDatabase, mockEmptyTaskTransfers } from "./fixtures";
 test.use({ video: "on" });
 test("delete own discussion comment and assistant pair with confirmation", async ({ page }) => {
   const db = createDatabase();
@@ -43,6 +43,7 @@ test("delete own discussion comment and assistant pair with confirmation", async
           : { snapshot: db, notifications: [], colleagues: [], projects: [] },
       });
   });
+  await mockEmptyTaskTransfers(page);
   await page.goto("/projects/sipi/tasks/1");
   await page.getByRole("button", { name: "Удалить комментарий", exact: true }).click();
   const confirm = page.getByRole("dialog", { name: "Удалить свой комментарий?" });

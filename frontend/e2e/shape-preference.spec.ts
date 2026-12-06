@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createDatabase } from "./fixtures";
+import { createDatabase, mockEmptyTaskTransfers } from "./fixtures";
 
 test("shape preference applies to task details, controls and dialogs after navigation and reload", async ({
   page,
@@ -21,6 +21,7 @@ test("shape preference applies to task details, controls and dialogs after navig
           },
     }),
   );
+  await mockEmptyTaskTransfers(page);
   for (const [shape, panel, control] of [
     ["rounded", "16px", "8px"],
     ["sharp", "0px", "0px"],

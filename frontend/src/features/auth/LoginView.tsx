@@ -155,7 +155,7 @@ function LoginForm({ register, data }: { register: boolean; data: Snapshot }) {
                   />
                 </Field>
                 {register && (
-                  <Field label="Электронная почта" hint="На неё придёт код подтверждения" required>
+                  <Field label="Электронная почта" hint="На неё придёт код подтверждения." required>
                     <input
                       type="email"
                       value={email}

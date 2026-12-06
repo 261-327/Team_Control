@@ -59,9 +59,14 @@ function getResolvedTheme(theme: ThemePreference): "light" | "dark" {
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [rounded] = useInterfacePreference("rounded");
+  const [dialogBlur] = useInterfacePreference("dialog-blur");
+  const [warmPanels] = useInterfacePreference("warm-panels");
   useEffect(() => {
-    document.documentElement.dataset.shape = rounded ? "rounded" : "sharp";
-  }, [rounded]);
+    const { dataset } = document.documentElement;
+    dataset.shape = rounded ? "rounded" : "sharp";
+    dataset.dialogBackdrop = dialogBlur ? "blur" : "dim";
+    dataset.panelTone = warmPanels ? "warm" : "graphite";
+  }, [rounded, dialogBlur, warmPanels]);
 
   const theme = useSyncExternalStore<ThemePreference>(
     subscribeToTheme,

@@ -1,5 +1,12 @@
+import type { Page } from "@playwright/test";
 import type { Database, Status } from "@/types/domain";
 import { statusLabels, statuses } from "@/lib/format";
+
+export async function mockEmptyTaskTransfers(page: Page) {
+  await page.route("**/api/tasks/*/transfer-requests", (route) =>
+    route.fulfill({ json: { requests: [] } }),
+  );
+}
 
 export function createDatabase(): Database {
   const now = "2026-10-18T09:00:00.000Z";
