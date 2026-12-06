@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { createDatabase } from "./fixtures";
+import { createDatabase, mockEmptyTaskTransfers } from "./fixtures";
 test("edit own comment preserves file and edited marker after reload", async ({ page }) => {
   const db = createDatabase();
   db.sessionId = "alex";
@@ -37,6 +37,7 @@ test("edit own comment preserves file and edited marker after reload", async ({ 
           : { snapshot: db, notifications: [], colleagues: [], projects: [] },
       });
   });
+  await mockEmptyTaskTransfers(page);
   await page.goto("/projects/sipi/tasks/1");
   await page.getByRole("button", { name: "Редактировать комментарий", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Редактировать комментарий", exact: true });

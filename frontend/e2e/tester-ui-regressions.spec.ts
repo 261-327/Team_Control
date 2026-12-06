@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { createDatabase } from "./fixtures";
+import { createDatabase, mockEmptyTaskTransfers } from "./fixtures";
 
 const longName = "Абдулла".repeat(14);
 const longHandle = "longusername".repeat(10);
@@ -48,6 +48,7 @@ async function mockWorkspace(page: Page) {
           },
     });
   });
+  await mockEmptyTaskTransfers(page);
   await page.emulateMedia({ reducedMotion: "reduce" });
   return db;
 }
