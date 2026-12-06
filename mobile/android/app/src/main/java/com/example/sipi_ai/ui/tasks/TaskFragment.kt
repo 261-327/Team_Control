@@ -41,6 +41,10 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
         if (tab == TaskTab.ALL) {
             dashboardFilter = DashboardFilter.OPEN
         }
+        // Подписываемся на обновления задач
+        TaskRepository.tasks.observe(viewLifecycleOwner) { _ ->
+            showTasks()
+        }
         binding = FragmentTaskBinding.bind(view).apply {
             tvTabTitle.setText(tab.tabTitleRes)
             tvTabTitle.isVisible = tab != TaskTab.UNASSIGNED
@@ -76,7 +80,6 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
     }
 
     private fun showTasks() {
-        val binding = binding ?: return
         val tasks = dashboardFilter?.let { filter ->
             TaskRepository.mine().filter { task ->
                 when (filter) {
@@ -86,10 +89,15 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
                 }
             }.sortedBy { it.deadlineMillis ?: Long.MAX_VALUE }
         } ?: if (tab == TaskTab.UNASSIGNED) {
-            TaskRepository.unassigned().sortedBy { it.deadlineMillis ?: Long.MAX_VALUE }
+            TaskRepository.unassigned().filter { it.status == TaskStatus.TODO }.sortedBy { it.deadlineMillis ?: Long.MAX_VALUE }
         } else {
             TaskRepository.mineIn(tab)
         }
+        updateTaskList(tasks)
+    }
+
+    private fun updateTaskList(tasks: List<Task>) {
+        val binding = binding ?: return
         taskAdapter.submitList(tasks)
 
         binding.tvTabTitle.text = dashboardFilter?.let { filter ->
@@ -120,7 +128,7 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
             ApiClient.moveTask(task.id, "in_review", { response ->
                 response.onSuccess { snapshot ->
                     ApiClient.applySnapshot(snapshot.optJSONObject("snapshot") ?: snapshot, UserStore(requireContext()))
-                    showTasks()
+                    // showTasks() вызывается автоматически через LiveData
                     Snackbar.make(requireView(), R.string.task_submitted, Snackbar.LENGTH_LONG)
                         .setAnchorView(requireActivity().findViewById<View>(R.id.bottomNavigationView))
                         .show()
@@ -133,15 +141,17 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
 
     private fun takeTask(task: Task) {
         requireContext().confirmTakeTask(task) {
-            ApiClient.takeTask(task.id) { result ->
+            ApiClient.moveTask(task.id, "in_progress", { result ->
                 result.onSuccess { response ->
-                    ApiClient.applyMutation(response, UserStore(requireContext()))
-                    showTasks()
-                    Snackbar.make(requireView(), R.string.task_taken, Snackbar.LENGTH_LONG).show()
+                    ApiClient.applySnapshot(response.optJSONObject("snapshot") ?: response, UserStore(requireContext()))
+                    // showTasks() вызывается автоматически через LiveData
+                    Snackbar.make(requireView(), R.string.task_taken, Snackbar.LENGTH_LONG)
+                        .setAnchorView(requireActivity().findViewById<View>(R.id.bottomNavigationView))
+                        .show()
                 }.onFailure {
                     Snackbar.make(requireView(), it.message ?: "Не удалось взять задачу", Snackbar.LENGTH_LONG).show()
                 }
-            }
+            })
         }
     }
 

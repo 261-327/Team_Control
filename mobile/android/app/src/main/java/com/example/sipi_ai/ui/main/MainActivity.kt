@@ -84,6 +84,15 @@ class MainActivity : AppCompatActivity(), TaskFragment.StatsHost {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        // Подписываемся на обновления задач в реальном времени
+        TaskRepository.tasks.observe(this) { tasks ->
+            refreshStats()
+            supportFragmentManager.fragments.filterIsInstance<TaskFragment>().forEach { it.refreshTasks() }
+        }
+    }
+
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.top_bar_menu, menu)
         return true

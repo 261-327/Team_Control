@@ -78,6 +78,11 @@ class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
         b.rvTaskList.layoutManager = LinearLayoutManager(requireContext())
         b.rvTaskList.adapter = listAdapter
 
+        // Подписываемся на обновления задач в реальном времени
+        TaskRepository.tasks.observe(viewLifecycleOwner) { tasks ->
+            render()
+        }
+
         b.etSearchTask.doAfterTextChanged {
             query = it?.toString().orEmpty().trim()
             render()
@@ -183,9 +188,9 @@ class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
 
     private fun takeTask(task: Task) {
         requireContext().confirmTakeTask(task) {
-            ApiClient.takeTask(task.id) { result ->
+            ApiClient.claimTask(task.id) { result ->
                 result.onSuccess {
-                    ApiClient.applyMutation(it, UserStore(requireContext()))
+                    ApiClient.applySnapshot(it.optJSONObject("snapshot") ?: it, UserStore(requireContext()))
                     render()
                     Snackbar.make(requireView(), R.string.task_taken, Snackbar.LENGTH_LONG).show()
                 }.onFailure {

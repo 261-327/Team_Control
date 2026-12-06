@@ -45,6 +45,11 @@ class TaskDetailActivity : AppCompatActivity() {
         ApiClient.initialize(this)
         taskId = intent.getLongExtra(EXTRA_TASK_ID, -1L)
 
+        // Подписываемся на обновления задач в реальном времени
+        TaskRepository.tasks.observe(this) { _ ->
+            render()
+        }
+
         setSupportActionBar(binding.toolbarTask)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
@@ -210,9 +215,9 @@ class TaskDetailActivity : AppCompatActivity() {
     private fun takeTask() {
         val task = TaskRepository.get(taskId) ?: return
         confirmTakeTask(task) {
-            ApiClient.takeTask(taskId) { result ->
+            ApiClient.claimTask(taskId) { result ->
                 result.onSuccess {
-                    ApiClient.applyMutation(it, UserStore(this))
+                    ApiClient.applySnapshot(it.optJSONObject("snapshot") ?: it, UserStore(this))
                     render()
                     Toast.makeText(this, R.string.task_taken, Toast.LENGTH_SHORT).show()
                 }.onFailure { Toast.makeText(this, it.message ?: "Не удалось взять задачу", Toast.LENGTH_LONG).show() }
