@@ -73,7 +73,16 @@ export function useStoredInterfaceValue(key: string, initial: string) {
   ] as const;
 }
 
-export function useInterfacePreference(key: "sidebar" | "compact" | "rounded" | "rail-collapsed") {
+export function useInterfacePreference(
+  key:
+    | "sidebar"
+    | "compact"
+    | "rounded"
+    | "rail-collapsed"
+    | "dialog-blur"
+    | "warm-panels"
+    | "show-menu",
+) {
   const [value, setValue] = useStoredInterfaceValue(key, "false");
   return [value === "true", (next: boolean) => setValue(String(next))] as const;
 }

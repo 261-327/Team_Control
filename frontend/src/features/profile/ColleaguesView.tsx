@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button, Field, FormError, Modal } from "@/components/ui";
+import { Icon } from "@/components/ui/Icon";
 
 type Colleague = {
   id: number;
@@ -151,7 +152,7 @@ export function ColleaguesView() {
       </div>
       <details className="profile-colleague-add">
         <summary>
-          <span aria-hidden="true">＋</span> Добавить коллегу
+          <Icon name="plus" size={16} /> Добавить коллегу
         </summary>
         <form
           onSubmit={(event) => {
@@ -322,7 +323,9 @@ export function ColleaguesView() {
       )}
       {selected && (
         <Modal title={selected.name} onClose={() => setSelected(null)}>
-          <p>@{selected.username}</p>
+          <p className="profile-colleague-handle" dir="auto">
+            @{selected.username}
+          </p>
           <h3>О себе</h3>
           <p style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
             {selected.bio || "Информация пока не добавлена."}

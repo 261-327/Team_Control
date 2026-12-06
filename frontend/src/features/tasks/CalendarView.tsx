@@ -2,7 +2,7 @@
 import { isAssigned } from "@/lib/permissions";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { useReadyData } from "@/providers/DataProvider";
 import { useUi } from "@/providers/UiContext";
 import { Button, EmptyState, IconButton } from "@/components/ui";
@@ -29,6 +29,7 @@ export function CalendarView() {
   const [anchor, setAnchor] = useState(validDay ? requested : today);
   const [mode, setMode] = useState<CalendarMode>("week");
   const [selectedDay, setSelectedDay] = useState(validDay ? requested : "");
+  const taskListHeading = useRef<HTMLHeadingElement>(null);
   const [projectId, setProjectId] = useState("");
   const [status, setStatus] = useState<Status | "">("");
   const [deadlineFilter, setDeadlineFilter] = useState<"" | "overdue" | "today" | "upcoming">("");
@@ -354,7 +355,16 @@ export function CalendarView() {
                       </Link>
                     ))}
                     {tasks.length > 2 && (
-                      <button onClick={() => setSelectedDay(key)}>Ещё {tasks.length - 2}</button>
+                      <button
+                        type="button"
+                        aria-controls="calendar-day-tasks"
+                        onClick={() => {
+                          setSelectedDay(key);
+                          requestAnimationFrame(() => taskListHeading.current?.focus());
+                        }}
+                      >
+                        Ещё {tasks.length - 2}
+                      </button>
                     )}
                   </div>
                 </div>
@@ -368,9 +378,9 @@ export function CalendarView() {
             : "Листай месяцы свайпом влево или вправо"}
         </p>
       </section>
-      <section className="panel calendar-task-panel">
+      <section className="panel calendar-task-panel" id="calendar-day-tasks">
         <div className="panel-heading">
-          <h2>
+          <h2 ref={taskListHeading} tabIndex={-1}>
             {selectedDay
               ? `Задачи на ${dateLabel(`${selectedDay}T12:00:00+03:00`)}`
               : deadlineFilter === "upcoming"

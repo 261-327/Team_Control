@@ -928,10 +928,6 @@ select:focus {
   box-shadow: 0 22px 90px #30303033;
   animation: workspace-dialog-in 200ms var(--ease-ui);
 }
-.modal::backdrop {
-  background: #2f2f2f5c;
-  backdrop-filter: none;
-}
 .modal-header {
   border-color: var(--line);
   padding: 24px;
@@ -1534,7 +1530,7 @@ select:focus {
 }
 .member-info > span,
 .member-profession > span,
-.member-row > .role-badge,
+.member-access > .role-badge,
 .column-settings-row > span:not(.column-marker),
 .material-type,
 .profile-project-roles > a > span:not(.project-dot) {
@@ -1899,15 +1895,9 @@ select:focus {
   color: var(--muted);
   font-size: 14px;
 }
-.profile-role-row > .btn,
-.member-edit-role {
+.profile-role-row > .btn {
   min-height: 44px;
   flex-shrink: 0;
-}
-@media (max-width: 600px) {
-  .member-edit-role {
-    margin-left: 46px;
-  }
 }
 
 .assistant-composer textarea::placeholder {
@@ -2465,17 +2455,9 @@ select:focus {
 }
 
 .profile-theme-settings {
-  display: grid;
-  gap: 16px;
-  margin: 22px 0 26px;
-  padding: 16px;
   border: 1px solid var(--line);
   border-radius: var(--radius-panel);
   background: var(--surface-soft);
-}
-.profile-theme-settings h3 {
-  margin: 0 0 4px;
-  font-size: 15px;
 }
 .profile-theme-control {
   display: grid;

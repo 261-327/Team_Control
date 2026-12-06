@@ -269,7 +269,7 @@ export function FormError({ error }: { error: string }) {
   return error ? (
     <div className="form-error" role="alert">
       <Icon name="alert" size={17} />
-      {error}
+      <span>{error}</span>
     </div>
   ) : null;
 }

@@ -653,22 +653,20 @@ export function MembersView() {
                           : m.specialization || "Проектная команда"}
                 </span>
               </div>
-              <span className={`role-badge role-${m.role}`}>
-                {m.role === "leader"
-                  ? "Руководитель"
-                  : m.role === "teacher"
-                    ? "Преподаватель"
-                    : "Участник"}
-              </span>
-              {(m.userId === data.sessionId || manage) && (
-                <Button
-                  className="member-edit-role"
-                  variant="secondary"
-                  onClick={() => setEditingRole(m.userId)}
-                >
-                  Изменить роль
-                </Button>
-              )}
+              <div className="member-access">
+                <span className={`role-badge role-${m.role}`}>
+                  {m.role === "leader"
+                    ? "Руководитель"
+                    : m.role === "teacher"
+                      ? "Преподаватель"
+                      : "Участник"}
+                </span>
+                {(m.userId === data.sessionId || manage) && (
+                  <Button variant="secondary" onClick={() => setEditingRole(m.userId)}>
+                    Изменить роль
+                  </Button>
+                )}
+              </div>
               {manage && m.role !== "leader" && (
                 <IconButton
                   icon="trash"

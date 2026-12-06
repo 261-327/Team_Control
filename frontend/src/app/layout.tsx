@@ -22,7 +22,15 @@ const workspaceFont = localFont({
   weight: "200 800",
 });
 
-const themeInitScript = `(function(){try{document.documentElement.dataset.shape=localStorage.getItem("sipi-interface-rounded")==="true"?"rounded":"sharp";var t=localStorage.getItem("sipi-theme")||"system";var d=t==="system"? (window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;document.documentElement.dataset.theme=d;document.documentElement.style.colorScheme=d;}catch(e){document.documentElement.dataset.theme="light";}})();`;
+const themeInitScript = `(function(){try{
+  var root=document.documentElement;
+  root.dataset.shape=localStorage.getItem("sipi-interface-rounded")==="true"?"rounded":"sharp";
+  root.dataset.panelTone=localStorage.getItem("sipi-interface-warm-panels")==="true"?"warm":"graphite";
+  var t=localStorage.getItem("sipi-theme")||"system";
+  var d=t==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;
+  root.dataset.theme=d;
+  root.style.colorScheme=d;
+}catch(e){document.documentElement.dataset.theme="light";}})();`;
 
 export const metadata: Metadata = {
   title: { default: "Сипи — проекты и задачи", template: "%s · Сипи" },
