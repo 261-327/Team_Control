@@ -137,9 +137,9 @@ class TaskDetailActivity : AppCompatActivity() {
         binding.tvDirection.text = task.direction
 
         // Показываем кнопку "Взять" для неназначенных TODO задач
-        val canTake = task.status == TaskStatus.TODO && task.assigneeId == null &&
-            ProjectRepository.get(task.projectId)?.memberIds?.contains(Members.ME_ID) == true
+        val canTake = TaskRepository.canTakeTask(task)
         binding.btnTakeTask.isVisible = canTake
+        binding.btnChangeStatus.isVisible = TaskRepository.canChangeStatus(task)
 
         binding.tabDiscussion.getTabAt(0)?.text = "${getString(R.string.task_discussion)}  ${task.comments.size}"
         binding.tabDiscussion.getTabAt(1)?.text = "${getString(R.string.task_history)}  ${task.history.size}"
@@ -178,11 +178,12 @@ class TaskDetailActivity : AppCompatActivity() {
 
     private fun showStatusDialog() {
         val task = TaskRepository.get(taskId) ?: return
-        val statuses = TaskStatus.entries
+        val statuses = TaskRepository.allowedStatuses(task)
+        if (statuses.isEmpty()) return
         val labels = statuses.map { getString(it.style.label) }.toTypedArray()
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.task_change_status)
-            .setSingleChoiceItems(labels, statuses.indexOf(task.status)) { dialog, which ->
+            .setSingleChoiceItems(labels, -1) { dialog, which ->
                 dialog.dismiss()
                 val next = statuses[which]
                 if (next == TaskStatus.REVIEW && task.status != TaskStatus.REVIEW) {
@@ -196,6 +197,7 @@ class TaskDetailActivity : AppCompatActivity() {
     }
 
     private fun changeTaskStatus(task: com.example.sipi_ai.data.Task, next: TaskStatus) {
+        if (!TaskRepository.canMove(task, next)) return
         val wireStatus = when (next) {
             TaskStatus.TODO -> "todo"
             TaskStatus.IN_PROGRESS -> "in_progress"
