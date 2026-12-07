@@ -74,17 +74,22 @@ export function useStoredInterfaceValue(key: string, initial: string) {
 }
 
 export function useInterfacePreference(
-  key:
-    | "sidebar"
-    | "compact"
-    | "rounded"
-    | "rail-collapsed"
-    | "dialog-blur"
-    | "warm-panels"
-    | "show-menu",
+  key: "sidebar" | "compact" | "rail-collapsed" | "dialog-blur" | "warm-panels" | "classic-type",
 ) {
-  const [value, setValue] = useStoredInterfaceValue(key, "false");
+  const [value, setValue] = useStoredInterfaceValue(
+    key,
+    String(["dialog-blur", "warm-panels"].includes(key)),
+  );
   return [value === "true", (next: boolean) => setValue(String(next))] as const;
+}
+
+export function useShapePreference() {
+  const [value, save] = useStoredInterfaceValue("rounded", "true");
+  const shape = value === "pill" ? "pill" : value === "false" ? "sharp" : "rounded";
+  return [
+    shape,
+    (next: string) => save(next === "pill" ? next : String(next === "rounded")),
+  ] as const;
 }
 
 export function useRailActions() {
@@ -107,4 +112,24 @@ export function useTaskSelection(userId: string, kind: "focus-task" | "hidden-ta
   const toggle = (id: string) =>
     save(JSON.stringify(ids.includes(id) ? ids.filter((item) => item !== id) : [...ids, id]));
   return [ids, toggle] as const;
+}
+
+function subscribeWidth(change: () => void) {
+  const media = window.matchMedia("(max-width: 980px)");
+  media.addEventListener("change", change);
+  return () => media.removeEventListener("change", change);
+}
+export function useMenuPreference() {
+  const [value, save] = useStoredInterfaceValue("show-menu", "auto");
+  const mobile = useSyncExternalStore(
+    subscribeWidth,
+    () => window.matchMedia("(max-width: 980px)").matches,
+    () => false,
+  );
+  const mode = value === "true" ? "shown" : value === "false" ? "hidden" : "auto";
+  return {
+    mode,
+    visible: mode === "auto" ? mobile : mode === "shown",
+    setMode: (next: string) => save(next === "auto" ? next : String(next === "shown")),
+  };
 }

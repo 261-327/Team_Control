@@ -228,7 +228,7 @@
       "refersTo": "button-primary",
       "description": "Создание и сохранение.",
       "html": "<button class=\"ds-primary\">Сохранить</button>",
-      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border-radius:var(--radius-control,0px);font-size:14px;font-weight:650;cursor:pointer;transition:background-color 140ms;font-family:var(--font-sans,Manrope,Arial,sans-serif);background:var(--action,#141414);border:1px solid var(--action,#141414);color:var(--on-action,#fffefa)}.ds-primary:hover,.ds-primary:active{background:var(--action-hover,#373630)}.ds-primary:focus-visible{outline:2px solid var(--focus,#816400);outline-offset:-2px;box-shadow:none}"
+      "css": ".ds-primary{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border-radius:var(--radius-control,0px);font-size:14px;font-weight:600;cursor:pointer;transition:background-color 140ms;font-family:var(--font-sans,Manrope,Arial,sans-serif);background:var(--action,#141414);border:1px solid var(--action,#141414);color:var(--on-action,#fffefa)}[data-shape=pill] .ds-primary{border-radius:999px}.ds-primary:hover,.ds-primary:active{background:var(--surface-soft,#efede5);color:var(--text,#141414);border-color:var(--control-line,#aaa598)}.ds-primary:focus-visible{outline:2px solid var(--focus,#816400);outline-offset:-2px;box-shadow:none}"
     },
     {
       "name": "Вторичное действие",
@@ -236,7 +236,7 @@
       "refersTo": "button-secondary",
       "description": "Дополнительная команда рядом с основной.",
       "html": "<button class=\"ds-secondary\">Фильтры</button>",
-      "css": ".ds-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border-radius:var(--radius-control,0px);font-size:14px;font-weight:650;cursor:pointer;transition:background-color 140ms;font-family:var(--font-sans,Manrope,Arial,sans-serif);background:var(--surface,#fffefa);color:var(--text,#141414);border:1px solid var(--control-line,#aaa598)}.ds-secondary:hover,.ds-secondary:active{background:var(--surface-soft,#efede5)}.ds-secondary:focus-visible{outline:2px solid var(--focus,#816400);outline-offset:-2px;box-shadow:none}"
+      "css": ".ds-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 16px;border-radius:var(--radius-control,0px);font-size:14px;font-weight:600;cursor:pointer;transition:background-color 140ms;font-family:var(--font-sans,Manrope,Arial,sans-serif);background:var(--surface,#fffefa);color:var(--text,#141414);border:1px solid var(--control-line,#aaa598)}[data-shape=pill] .ds-secondary{border-radius:999px}.ds-secondary:hover,.ds-secondary:active{background:var(--surface-soft,#efede5)}.ds-secondary:focus-visible{outline:2px solid var(--focus,#816400);outline-offset:-2px;box-shadow:none}"
     },
     {
       "name": "Поле",
@@ -244,7 +244,7 @@
       "refersTo": "field",
       "description": "Видимая метка над полем формы. В тёмной теме фон поля использует --surface-soft, подсказка — --muted.",
       "html": "<label class=\"ds-field\">Название проекта<input class=\"ds-input\" placeholder=\"Название\"></label>",
-      "css": ".ds-field{font-family:var(--font-sans,Manrope,Arial,sans-serif);display:grid;gap:8px;font-size:14px;font-weight:650;color:var(--text,#141414)}.ds-input{font-family:var(--font-sans,Manrope,Arial,sans-serif);background:var(--surface,#fffefa);color:var(--text,#141414);padding:10px 12px;border-radius:var(--radius-control,0px);border:1px solid var(--control-line,#aaa598);font-size:14px}:root[data-theme=dark] .ds-input{background:var(--surface-soft)}.ds-input::placeholder{color:var(--muted,#625f55)}.ds-input:focus-visible{outline:2px solid var(--focus,#816400);outline-offset:-2px;box-shadow:none}"
+      "css": ".ds-field{font-family:var(--font-sans,Manrope,Arial,sans-serif);display:grid;gap:8px;font-size:14px;font-weight:600;color:var(--text,#141414)}.ds-input{font-family:var(--font-sans,Manrope,Arial,sans-serif);background:var(--surface,#fffefa);color:var(--text,#141414);padding:10px 12px;border-radius:var(--radius-control,0px);border:1px solid var(--control-line,#aaa598);font-size:14px}:root[data-theme=dark] .ds-input{background:var(--surface-soft)}.ds-input::placeholder{color:var(--muted,#625f55)}.ds-input:focus-visible{outline:2px solid var(--focus,#816400);outline-offset:-2px;box-shadow:none}"
     },
     {
       "name": "Текущий раздел",
@@ -252,7 +252,7 @@
       "refersTo": "navigation-current",
       "description": "Текущий раздел в верхней шапке. До 980px ссылки разделов переносятся ниже кнопок шапки.",
       "html": "<a class=\"ds-nav\" href=\"#tasks\" aria-current=\"page\">Мои задачи</a>",
-      "css": ".ds-nav{display:inline-block;background:var(--accent,#facc15);color:#141414;padding:9px 15px;font:750 1rem var(--font-sans,Manrope,sans-serif);text-decoration:none}.ds-nav:focus-visible{outline:2px solid var(--focus,#816400);outline-offset:2px}"
+      "css": ".ds-nav{display:inline-block;background:var(--accent,#facc15);color:#141414;padding:9px 15px;font:700 1rem var(--font-sans,Manrope,sans-serif);text-decoration:none}.ds-nav:focus-visible{outline:2px solid var(--focus,#816400);outline-offset:2px}"
     },
     {
       "name": "Счётчик",
@@ -260,7 +260,7 @@
       "refersTo": "count",
       "description": "Число рядом с заголовком списка.",
       "html": "<span class=\"ds-count\">6</span>",
-      "css": ".ds-count{font-family:var(--font-sans,Manrope,Arial,sans-serif);display:inline-grid;place-items:center;font-size:12px;font-weight:650;line-height:1.5;min-width:24px;color:var(--muted,#625f55);background:var(--surface-soft,#efede5);border-radius:var(--radius-control,0px)}"
+      "css": ".ds-count{font-family:var(--font-sans,Manrope,Arial,sans-serif);display:inline-grid;place-items:center;font-size:12px;font-weight:600;line-height:1.5;min-width:24px;color:var(--muted,#625f55);background:var(--surface-soft,#efede5);border-radius:var(--radius-control,0px)}"
     },
     {
       "name": "Рабочая панель",
@@ -268,7 +268,7 @@
       "refersTo": "panel",
       "description": "Общий контейнер списка или календаря.",
       "html": "<section class=\"ds-panel\"><h2>Ближайшие сроки</h2><p>На эту неделю дедлайнов нет.</p></section>",
-      "css": ".ds-panel{color:var(--text,#141414);background:var(--surface,#fffefa);border:1px solid var(--line,#dcd8cc);border-radius:var(--radius-panel,0px);padding:20px}.ds-panel h2{font:700 clamp(2rem,3.3vw,3.375rem)/1.05 var(--display,\"PT Serif\",Georgia,serif);letter-spacing:-.025em;margin:0}.ds-panel p{font-family:var(--font-sans,Manrope,Arial,sans-serif);color:var(--muted,#625f55);font-size:14px;margin:12px 0 0}"
+      "css": ".ds-panel{color:var(--text,#141414);background:var(--surface,#fffefa);border:1px solid var(--line,#dcd8cc);border-radius:var(--radius-panel,0px);padding:20px}.ds-panel h2{font:700 clamp(2rem,3.3vw,3.375rem)/1.05 var(--display,Manrope,sans-serif);letter-spacing:-.025em;margin:0}.ds-panel p{font-family:var(--font-sans,Manrope,Arial,sans-serif);color:var(--muted,#625f55);font-size:14px;margin:12px 0 0}"
     },
     {
       "name": "Ведущая задача",
@@ -276,7 +276,7 @@
       "refersTo": "lead",
       "description": "Срок, название и переход к записи. В светлой теме оттенок плашки берётся из настроек оформления.",
       "html": "<article class=\"ds-lead\"><span>Просрочено · 17 окт.</span><h2>Описать пользовательские сценарии</h2><a href=\"#task\">Открыть задачу →</a></article>",
-      "css": ".ds-lead{background:var(--feature-surface,#141414);color:#f7f5f0;padding:24px}.ds-lead h2{font:700 2.5rem/1.08 var(--display,\"PT Serif\",Georgia,serif);margin:24px 0}.ds-lead span{background:#facc15;color:#141414;padding:5px 10px}.ds-lead a{color:#facc15}.ds-lead a:hover{text-decoration:underline}.ds-lead a:focus-visible{outline:2px solid #facc15}"
+      "css": ".ds-lead{background:var(--feature-surface,#141414);color:#f7f5f0;padding:24px}.ds-lead h2{font:700 2.5rem/1.08 var(--display,Manrope,sans-serif);margin:24px 0}.ds-lead span{background:#facc15;color:#141414;padding:5px 10px}.ds-lead a{color:#facc15}.ds-lead a:hover{text-decoration:underline}.ds-lead a:focus-visible{outline:2px solid #facc15}"
     },
     {
       "name": "Диалог",
@@ -291,7 +291,7 @@
       "refersTo": "agenda-row",
       "description": "Дата и задача образуют одну ссылку.",
       "html": "<a class=\"ds-date\" href=\"#task\"><b>19 окт.</b><span>Собрать карту кампуса</span>→</a>",
-      "css": ".ds-date{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--control-line,#aaa598);color:var(--text,#141414);text-decoration:none}.ds-date b{font:700 1.75rem var(--display,\"PT Serif\",Georgia,serif)}.ds-date span{flex:1}.ds-date:hover{background:var(--surface-soft,#efede5)}.ds-date:focus-visible{outline:2px solid var(--focus,#816400)}"
+      "css": ".ds-date{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--control-line,#aaa598);color:var(--text,#141414);text-decoration:none}.ds-date b{font:700 1.75rem var(--display,Manrope,sans-serif)}.ds-date span{flex:1}.ds-date:hover{background:var(--surface-soft,#efede5)}.ds-date:focus-visible{outline:2px solid var(--focus,#816400)}"
     }
   ],
   "narrative": {
@@ -310,7 +310,7 @@
       },
       {
         "name": "Правило масштаба",
-        "body": "Для заголовков, ключевых дат и крупных чисел используйте локальный PT Serif Bold. Ведущая задача на большом экране набирается в диапазоне 40–76px, подпись проекта и действие остаются в Manrope. На телефоне уменьшайте кегль ведущей задачи и разрешайте перенос длинных русских слов.",
+        "body": "Для заголовков, ключевых дат и крупных чисел используйте Manrope Bold. Основные начертания — 400, 600 и 700. Классический вариант с PT Serif доступен в дополнительных настройках оформления. Ведущая задача на большом экране набирается в диапазоне 40–76px, подпись проекта и действие остаются в Manrope. На телефоне уменьшайте кегль ведущей задачи и разрешайте перенос длинных русских слов.",
         "section": "typography"
       }
     ],

@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from "react";
 
-import { useInterfacePreference } from "@/lib/use-preference";
+import { useInterfacePreference, useShapePreference } from "@/lib/use-preference";
 
 export type ThemePreference = "light" | "dark" | "system";
 
@@ -58,15 +58,17 @@ function getResolvedTheme(theme: ThemePreference): "light" | "dark" {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [rounded] = useInterfacePreference("rounded");
+  const [classic] = useInterfacePreference("classic-type");
+  const [shape] = useShapePreference();
   const [dialogBlur] = useInterfacePreference("dialog-blur");
   const [warmPanels] = useInterfacePreference("warm-panels");
   useEffect(() => {
     const { dataset } = document.documentElement;
-    dataset.shape = rounded ? "rounded" : "sharp";
+    dataset.typography = classic ? "classic" : "sans";
+    dataset.shape = shape;
     dataset.dialogBackdrop = dialogBlur ? "blur" : "dim";
     dataset.panelTone = warmPanels ? "warm" : "graphite";
-  }, [rounded, dialogBlur, warmPanels]);
+  }, [classic, shape, dialogBlur, warmPanels]);
 
   const theme = useSyncExternalStore<ThemePreference>(
     subscribeToTheme,

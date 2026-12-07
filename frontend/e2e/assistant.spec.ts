@@ -48,6 +48,7 @@ test.describe("local AI with real models and Django", () => {
     const final = await bootstrap(page);
     expect(final.tasks).toHaveLength(after.tasks.length);
     await page.goto("/profile");
+    await page.getByText("Дополнительно", { exact: true }).click();
     await page.getByLabel("Кнопка меню").selectOption("shown");
     await page.getByRole("button", { name: "Открыть меню" }).click();
     await page

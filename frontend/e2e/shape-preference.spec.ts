@@ -24,9 +24,11 @@ test("shape preference applies to task details, controls and dialogs after navig
   await mockEmptyTaskTransfers(page);
   for (const [shape, panel, control] of [
     ["rounded", "16px", "8px"],
+    ["pill", "24px", "999px"],
     ["sharp", "0px", "0px"],
   ]) {
     await page.goto("/profile");
+    await page.getByText("Дополнительно", { exact: true }).click();
     const preference = page.getByLabel("Форма элементов");
     await preference.selectOption(shape);
     await page.reload();
@@ -41,7 +43,9 @@ test("shape preference applies to task details, controls and dialogs after navig
     await expect(
       page.getByRole("button", { name: "Редактировать", exact: true }).first(),
     ).toHaveCSS("border-radius", control);
-    await page.getByRole("button", { name: "Поиск по пространству", exact: true }).click();
+    const search = page.getByRole("button", { name: "Поиск по пространству", exact: true });
+    if (shape === "pill") await expect(search).toHaveCSS("border-radius", control);
+    await search.click();
     await expect(page.getByRole("dialog")).toHaveCSS("border-top-left-radius", panel);
     await page.keyboard.press("Escape");
   }

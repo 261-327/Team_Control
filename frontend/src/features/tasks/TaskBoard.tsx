@@ -91,7 +91,10 @@ export function TaskBoard({
     );
   };
   const dragOver = (event: DragEvent, status: Status, beforeTaskId?: string) => {
-    if (action.busy || !canDrop(status)) return;
+    if (action.busy || !canDrop(status)) {
+      setDropTarget("");
+      return;
+    }
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = "move";
@@ -141,9 +144,14 @@ export function TaskBoard({
               <section
                 key={col.id}
                 data-status={col.id}
-                className={`task-column column-${col.id} ${dragging && canDrop(col.id) ? "can-drop" : ""} ${dropTarget.startsWith(`${col.id}:`) ? "drop-active" : ""}`}
+                className={`task-column column-${col.id} ${dropTarget.startsWith(`${col.id}:`) ? "drop-active" : ""}`}
                 aria-label={`Колонка ${col.name}`}
                 onDragOver={(event) => dragOver(event, col.id)}
+                onDragLeave={(event) => {
+                  const next = event.relatedTarget;
+                  if (next instanceof Node && event.currentTarget.contains(next)) return;
+                  setDropTarget((target) => (target.startsWith(`${col.id}:`) ? "" : target));
+                }}
                 onDrop={(event) => drop(event, col.id)}
               >
                 <button
@@ -415,24 +423,6 @@ function BoardCard({
       <footer>
         <Deadline task={task} />
         <div className="card-assignee">
-          {canDrag && (
-            <span className="card-grip" title="Перетащить задачу">
-              <svg
-                width="12"
-                height="16"
-                viewBox="0 0 12 16"
-                fill="currentColor"
-                aria-hidden="true"
-              >
-                <circle cx="4" cy="4" r="1" />
-                <circle cx="8" cy="4" r="1" />
-                <circle cx="4" cy="8" r="1" />
-                <circle cx="8" cy="8" r="1" />
-                <circle cx="4" cy="12" r="1" />
-                <circle cx="8" cy="12" r="1" />
-              </svg>
-            </span>
-          )}
           <Avatar user={data.users.find((u) => u.id === task.assigneeId)} size="xs" />
         </div>
       </footer>
