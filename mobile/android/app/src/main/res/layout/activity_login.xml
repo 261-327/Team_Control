@@ -24,7 +24,6 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_card"
-            android:elevation="8dp"
             android:gravity="center"
             android:orientation="vertical"
             android:padding="28dp">
@@ -68,17 +67,34 @@
                 android:textColor="@color/text_primary"
                 android:textColorHint="@color/text_hint" />
 
-            <EditText
-                android:id="@+id/etLoginPassword"
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="18dp"
-                android:background="@drawable/bg_edittext"
-                android:hint="Пароль"
-                android:inputType="textPassword"
-                android:padding="14dp"
-                android:textColor="@color/text_primary"
-                android:textColorHint="@color/text_hint" />
+                android:layout_marginBottom="18dp">
+
+                <EditText
+                    android:id="@+id/etLoginPassword"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_edittext"
+                    android:hint="Пароль"
+                    android:inputType="textPassword"
+                    android:padding="14dp"
+                    android:paddingEnd="56dp"
+                    android:textColor="@color/text_primary"
+                    android:textColorHint="@color/text_hint" />
+
+                <ImageButton
+                    android:id="@+id/btnTogglePassword"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_gravity="end|center_vertical"
+                    android:background="@android:color/transparent"
+                    android:contentDescription="@string/password_show"
+                    android:padding="12dp"
+                    android:src="@drawable/ic_visibility_off"
+                    android:tint="@color/text_secondary" />
+            </FrameLayout>
 
             <Button
                 android:id="@+id/btnLogin"
@@ -91,6 +107,17 @@
                 android:textColor="@color/white"
                 android:textSize="16sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvForgotPassword"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginTop="10dp"
+                android:padding="6dp"
+                android:text="@string/login_forgot_password"
+                android:textColor="@color/mustard_dark"
+                android:textSize="14sp" />
 
             <!-- Сноска на регистрацию -->
             <TextView

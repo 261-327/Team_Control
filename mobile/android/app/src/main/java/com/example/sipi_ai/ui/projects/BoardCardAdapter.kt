@@ -1,8 +1,8 @@
 package com.example.sipi_ai.ui.projects
 
+import android.content.res.ColorStateList
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import android.widget.PopupMenu
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.ListAdapter
@@ -19,8 +19,10 @@ import com.example.sipi_ai.util.formatDeadline
 /** Компактная карточка задачи для колонки доски. */
 class BoardCardAdapter(
     private val onOpen: (Task) -> Unit,
-    private val onMove: (Task, TaskStatus) -> Unit,
-    private val onDelete: (Task) -> Unit,
+    private val onChangeStatus: (Task) -> Unit,
+    private val canChangeStatus: (Task) -> Boolean,
+    private val onTakeTask: (Task) -> Unit = {},
+    private val canTakeTask: (Task) -> Boolean = { false },
 ) : ListAdapter<Task, BoardCardAdapter.ViewHolder>(Diff) {
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ViewHolder =
@@ -45,40 +47,28 @@ class BoardCardAdapter(
             val assignee = task.assigneeId
             binding.tvCardAssignee.text = if (assignee == null) "–" else MemberNames(context).initialsOf(assignee)
 
-            binding.root.setOnClickListener { onOpen(task) }
-            binding.btnCardMenu.setOnClickListener {
-                val popup = PopupMenu(context, binding.btnCardMenu)
-                popup.menu.add(0, ID_OPEN, 0, R.string.board_open)
-                TaskStatus.entries.filter { it != task.status }.forEachIndexed { index, status ->
-                    popup.menu.add(
-                        0,
-                        ID_MOVE_BASE + status.ordinal,
-                        index + 1,
-                        context.getString(R.string.board_move_to, context.getString(status.style.label)),
-                    )
+            // Бейдж статуса: показываем всегда, менять можно только если есть право
+            val style = task.status.style
+            binding.tvCardStatus.setText(style.label)
+            binding.tvCardStatus.setTextColor(context.getColor(style.color))
+            binding.tvCardStatus.backgroundTintList = ColorStateList.valueOf(context.getColor(style.background))
+
+            val allowed = canChangeStatus(task)
+            val canTake = canTakeTask(task) && task.status == TaskStatus.TODO && task.assigneeId == null
+            binding.tvCardStatus.setOnClickListener {
+                when {
+                    canTake -> onTakeTask(task)
+                    allowed -> onChangeStatus(task)
                 }
-                popup.menu.add(0, ID_DELETE, 99, R.string.action_delete)
-                popup.setOnMenuItemClickListener { item ->
-                    when {
-                        item.itemId == ID_OPEN -> onOpen(task)
-                        item.itemId == ID_DELETE -> onDelete(task)
-                        item.itemId >= ID_MOVE_BASE -> onMove(task, TaskStatus.entries[item.itemId - ID_MOVE_BASE])
-                    }
-                    true
-                }
-                popup.show()
             }
+            binding.tvCardStatus.isClickable = allowed || canTake
+
+            binding.root.setOnClickListener { onOpen(task) }
         }
     }
 
     private object Diff : DiffUtil.ItemCallback<Task>() {
         override fun areItemsTheSame(oldItem: Task, newItem: Task) = oldItem.id == newItem.id
         override fun areContentsTheSame(oldItem: Task, newItem: Task) = oldItem == newItem
-    }
-
-    private companion object {
-        const val ID_OPEN = 1
-        const val ID_DELETE = 2
-        const val ID_MOVE_BASE = 100
     }
 }
