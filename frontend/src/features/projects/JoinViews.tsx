@@ -50,7 +50,7 @@ export function ProjectSearchView() {
               <Icon name="search" />
               <input
                 aria-label="Название проекта"
-                placeholder="Например, робототехника…"
+                placeholder="Название проекта"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 maxLength={255}

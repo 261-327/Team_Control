@@ -58,18 +58,18 @@ p {
   margin: 0;
 }
 h1 {
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.25;
 }
 h2 {
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.35px;
   line-height: 1.4;
 }
 h3 {
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.5;
 }
 input,
@@ -150,7 +150,7 @@ abbr {
 }
 .eyebrow {
   display: block;
-  font-weight: 650;
+  font-weight: 600;
   margin-bottom: 10px;
 }
 .heading-dot {
@@ -253,7 +253,7 @@ abbr {
 }
 .tag {
   display: inline-flex;
-  font-weight: 550;
+  font-weight: 600;
   border-radius: var(--radius-control);
   padding: 3px 7px;
   max-width: 100%;
@@ -295,7 +295,7 @@ abbr {
   border-radius: 50%;
   font-size: 10px;
   letter-spacing: -0.3px;
-  font-weight: 650;
+  font-weight: 600;
   flex-shrink: 0;
   line-height: 1;
 }
@@ -379,7 +379,7 @@ abbr {
   display: inline-flex;
   align-items: center;
   font-size: 37px;
-  font-weight: 750;
+  font-weight: 700;
 }
 .logo-dot {
   color: #afd4a8;
@@ -451,7 +451,7 @@ abbr {
   min-width: 0;
 }
 .workspace-chip strong {
-  font-weight: 550;
+  font-weight: 600;
   white-space: nowrap;
 }
 .workspace-chip > .icon {
@@ -467,7 +467,7 @@ abbr {
   border-radius: var(--radius-control);
   font-size: 13px;
   letter-spacing: -6px;
-  font-weight: 800;
+  font-weight: 700;
   padding-right: 4px;
 }
 .university-mark > span {
@@ -490,7 +490,7 @@ abbr {
   gap: 11px;
   padding: 12px 13px;
   border-radius: var(--radius-control);
-  font-weight: 450;
+  font-weight: 400;
   text-align: left;
   border: 0;
   background: transparent;
@@ -504,7 +504,7 @@ abbr {
   white-space: nowrap;
 }
 .nav-item.active {
-  font-weight: 650;
+  font-weight: 600;
 }
 .nav-count {
   border-radius: var(--radius-control);
@@ -561,7 +561,7 @@ abbr {
 }
 .semester-card > strong {
   display: block;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.5;
   letter-spacing: -0.25px;
 }
@@ -597,7 +597,7 @@ abbr {
   gap: 2px;
 }
 .sidebar-profile strong {
-  font-weight: 550;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -821,7 +821,7 @@ abbr {
   gap: 7px;
   font-size: 8px;
   letter-spacing: 1.3px;
-  font-weight: 650;
+  font-weight: 600;
   color: #7b9878;
 }
 .live-dot {
@@ -855,7 +855,7 @@ abbr {
   padding: 0;
   color: #5c8055;
   font-size: 10px;
-  font-weight: 650;
+  font-weight: 600;
   margin-top: 17px;
 }
 .welcome-copy > button:hover {
@@ -986,7 +986,7 @@ abbr {
   display: block;
   font-size: 11px;
   color: #7e8063;
-  font-weight: 550;
+  font-weight: 600;
   margin-top: 1px;
 }
 .art-float-two {
@@ -1026,7 +1026,7 @@ abbr {
   left: 42px;
   top: 27px;
   color: #b1b89b;
-  font-weight: 200;
+  font-weight: 400;
 }
 .art-dots {
   letter-spacing: 4px;
@@ -1062,7 +1062,7 @@ abbr {
 }
 .stat-card > div > span {
   line-height: 1.5;
-  font-weight: 500;
+  font-weight: 400;
   white-space: nowrap;
 }
 .stat-card strong {
@@ -1223,7 +1223,7 @@ button.stat-card:hover {
   padding: 14px 20px 9px;
 }
 .task-group-label strong {
-  font-weight: 550;
+  font-weight: 600;
 }
 .task-group-label > span:last-child {
   margin-left: 3px;
@@ -1305,7 +1305,7 @@ button.stat-card:hover {
   align-items: center;
   gap: 5px;
   white-space: nowrap;
-  font-weight: 550;
+  font-weight: 600;
   border-radius: var(--radius-control);
   max-width: 100%;
   overflow: hidden;
@@ -1382,7 +1382,7 @@ button.stat-card:hover {
 .project-progress-info strong {
   color: #889e7d;
   font-size: 9px;
-  font-weight: 500;
+  font-weight: 400;
 }
 .project-mini-footer {
   display: flex;
@@ -1423,7 +1423,7 @@ button.stat-card:hover {
   margin-bottom: 7px;
 }
 .week-strip strong {
-  font-weight: 550;
+  font-weight: 600;
 }
 .week-strip i {
   height: 3px;
@@ -1455,7 +1455,7 @@ button.stat-card:hover {
   min-width: 0;
 }
 .upcoming-list strong {
-  font-weight: 500;
+  font-weight: 400;
   display: block;
 }
 .upcoming-list > a > div > span {
@@ -1491,7 +1491,7 @@ button.stat-card:hover {
   display: block;
   color: #a4a5b4;
   margin-bottom: 8px;
-  font-weight: 550;
+  font-weight: 600;
 }
 .ai-promo > p {
   margin-top: 9px;
@@ -1501,7 +1501,7 @@ button.stat-card:hover {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  font-weight: 550;
+  font-weight: 600;
   background: transparent;
   border: 0;
   padding: 0;
@@ -1614,7 +1614,7 @@ button.stat-card:hover {
   margin-bottom: 2px;
 }
 .project-create-placeholder h3 {
-  font-weight: 500;
+  font-weight: 400;
 }
 .project-create-placeholder p {
   line-height: 1.8;
@@ -1782,7 +1782,7 @@ button.stat-card:hover {
   min-width: 0;
 }
 .task-column h2 {
-  font-weight: 550;
+  font-weight: 600;
   letter-spacing: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -1972,7 +1972,7 @@ button.stat-card:hover {
   min-width: 0;
 }
 .field-label {
-  font-weight: 550;
+  font-weight: 600;
 }
 .required {
   font-size: 10px;
@@ -2052,7 +2052,7 @@ button.stat-card:hover {
 }
 .member-info > strong {
   display: block;
-  font-weight: 550;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 .member-info > strong > span {
@@ -2073,7 +2073,7 @@ button.stat-card:hover {
 }
 .member-profession > strong {
   display: block;
-  font-weight: 500;
+  font-weight: 400;
 }
 .member-profession > span {
   display: block;
@@ -2110,7 +2110,7 @@ button.stat-card:hover {
   line-height: 1.85;
 }
 .info-callout strong {
-  font-weight: 550;
+  font-weight: 600;
 }
 .pending-invitations {
   margin-top: 29px;
@@ -2146,7 +2146,7 @@ button.stat-card:hover {
   min-width: 0;
 }
 .pending-invitations strong {
-  font-weight: 550;
+  font-weight: 600;
 }
 .pending-invitations > div > div > span {
   display: block;
@@ -2196,7 +2196,7 @@ button.stat-card:hover {
 }
 .column-settings-row > strong {
   flex: 1;
-  font-weight: 500;
+  font-weight: 400;
 }
 .column-settings-row > span:not(.column-marker) {
   margin-right: 13px;
@@ -2273,7 +2273,7 @@ button.stat-card:hover {
   margin: 15px 0 12px;
 }
 .invitation-page h2 {
-  font-weight: 500;
+  font-weight: 400;
 }
 .invitation-page > .muted {
   margin-top: 18px;
@@ -2406,7 +2406,7 @@ button.stat-card:hover {
   margin: 3px 0 8px;
 }
 .comment header strong {
-  font-weight: 550;
+  font-weight: 600;
 }
 .comment p {
   line-height: 1.9;
@@ -2470,7 +2470,7 @@ button.stat-card:hover {
   overflow-wrap: anywhere;
 }
 .history-list strong {
-  font-weight: 550;
+  font-weight: 600;
 }
 .history-list time {
   display: block;
@@ -2526,7 +2526,7 @@ button.stat-card:hover {
   margin-bottom: 15px;
 }
 .task-ai-hint > strong {
-  font-weight: 550;
+  font-weight: 600;
 }
 .task-ai-hint > p {
   margin-top: 8px;
@@ -2669,7 +2669,7 @@ button.stat-card:hover {
 }
 .profile-stat strong {
   font-size: 23px;
-  font-weight: 500;
+  font-weight: 400;
 }
 .profile-summary .form-error {
   margin: 15px;
@@ -2698,7 +2698,7 @@ button.stat-card:hover {
 }
 .profile-project-roles > a > strong {
   flex: 1;
-  font-weight: 500;
+  font-weight: 400;
 }
 .profile-project-roles > a > .icon {
   color: #b9c7a6;
@@ -2721,7 +2721,7 @@ button.stat-card:hover {
 }
 .calendar-toolbar h2 {
   text-transform: capitalize;
-  font-weight: 550;
+  font-weight: 600;
 }
 .calendar-toolbar > div > span {
   font-size: 9px;
@@ -2762,6 +2762,7 @@ button.stat-card:hover {
   min-height: 128px;
   padding: 9px 7px;
   position: relative;
+  isolation: isolate;
   min-width: 0;
 }
 .calendar-cell:nth-child(7n) {
@@ -2780,6 +2781,16 @@ button.stat-card:hover {
   border-radius: 50%;
   width: 25px;
   height: 25px;
+}
+.calendar-day-button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+.calendar-cell-tasks > :is(a, button) {
+  position: relative;
+  z-index: 1;
 }
 .calendar-cell-tasks {
   display: flex;
@@ -2859,7 +2870,7 @@ button.stat-card:hover {
   min-width: 0;
 }
 .overview-project-row h3 {
-  font-weight: 550;
+  font-weight: 600;
 }
 .overview-project-row p {
   margin: 7px 0 14px;
@@ -2882,7 +2893,7 @@ button.stat-card:hover {
 }
 .overview-next > strong {
   font-size: 20px;
-  font-weight: 500;
+  font-weight: 400;
 }
 .overview-next > span {
   white-space: nowrap;
@@ -2911,12 +2922,12 @@ button.stat-card:hover {
 }
 .workload-row > div > strong {
   display: block;
-  font-weight: 500;
+  font-weight: 400;
   margin-bottom: 9px;
 }
 .workload-row > strong {
   font-size: 12px;
-  font-weight: 500;
+  font-weight: 400;
   margin-left: 5px;
 }
 .workload-row .progress-track {
@@ -2943,7 +2954,7 @@ button.stat-card:hover {
 }
 .overview-deadlines > a > strong {
   flex: 1;
-  font-weight: 500;
+  font-weight: 400;
 }
 .overview-deadlines > a > .icon {
   color: #b8c8a5;
@@ -2976,7 +2987,7 @@ button.stat-card:hover {
   border-bottom: 1px solid #edf2e5;
 }
 .modal-header h2 {
-  font-weight: 550;
+  font-weight: 600;
   letter-spacing: -0.65px;
   line-height: 1.4;
 }
@@ -3047,7 +3058,7 @@ button.stat-card:hover {
   margin: 0;
   color: var(--text);
   font-size: 14px;
-  font-weight: 550;
+  font-weight: 600;
   overflow-wrap: anywhere;
 }
 
@@ -3109,7 +3120,7 @@ button.stat-card:hover {
   flex-shrink: 0;
 }
 .assistant-mode-note > strong {
-  font-weight: 550;
+  font-weight: 600;
 }
 .assistant-mode-note > span:last-child {
   margin-left: auto;
@@ -3158,7 +3169,7 @@ button.stat-card:hover {
   margin-bottom: 10px;
 }
 .assistant-welcome h3 {
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.3;
 }
 .assistant-welcome > p {
@@ -3306,7 +3317,7 @@ button.stat-card:hover {
 .chat-tasks strong {
   display: block;
   color: #8aa574;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.8;
 }
 .chat-tasks > a:hover {
@@ -3367,7 +3378,7 @@ button.stat-card:hover {
 .notification-item strong {
   -webkit-line-clamp: 3;
   font-size: 0.9375rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 .notification-item p {
   -webkit-line-clamp: 2;
@@ -3404,7 +3415,7 @@ button.stat-card:hover {
 }
 .search-results strong {
   display: block;
-  font-weight: 500;
+  font-weight: 400;
 }
 .search-results span:not(.project-icon) {
   margin-top: 5px;
@@ -3435,7 +3446,7 @@ button.stat-card:hover {
   margin-top: 2px;
 }
 .help-content strong {
-  font-weight: 500;
+  font-weight: 400;
 }
 .help-content > div p {
   font-size: 11px;
@@ -3676,7 +3687,7 @@ button.stat-card:hover {
   font-size: 28px;
   letter-spacing: 12px;
   min-height: 64px;
-  font-weight: 500;
+  font-weight: 400;
   padding-left: 24px;
 }
 .auth-code-actions {
@@ -3716,7 +3727,7 @@ button.stat-card:hover {
   margin-bottom: 4px;
 }
 .empty-state h3 {
-  font-weight: 500;
+  font-weight: 400;
   letter-spacing: -0.25px;
 }
 .empty-state > p {
@@ -5698,7 +5709,12 @@ button.stat-card:hover {
     margin: 0 auto;
     width: 27px;
     height: 27px;
+  }
+  .calendar-day-number {
     position: relative;
+    display: grid;
+    align-self: stretch;
+    place-items: center;
   }
   .calendar-mobile-count {
     display: block;
@@ -6136,10 +6152,6 @@ a:focus-visible {
 .icon-button {
   color: var(--muted);
 }
-.icon-button:hover:not(:disabled) {
-  color: #555560;
-  background: #efeff3;
-}
 .panel {
   border-color: #e5e5eb;
   border-radius: var(--radius-panel);
@@ -6398,7 +6410,7 @@ a:focus-visible {
 .stat-card strong {
   color: #44444e;
   font-size: 30px;
-  font-weight: 550;
+  font-weight: 600;
 }
 .stat-card small {
   font-size: 11px;
@@ -6466,7 +6478,7 @@ button.stat-card:hover {
 .task-row-title > strong {
   color: #494952;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 400;
   line-height: 1.6;
 }
 .task-row-title > span {
@@ -6589,7 +6601,7 @@ button.stat-card:hover {
 .project-mini-card h3 {
   font-size: 15px;
   color: #565660;
-  font-weight: 550;
+  font-weight: 600;
 }
 .project-mini-card > p {
   font-size: 12px;
@@ -6683,7 +6695,7 @@ button.stat-card:hover {
   font-size: 17px;
   line-height: 1.4;
   color: #797161;
-  font-weight: 550;
+  font-weight: 600;
   letter-spacing: -0.2px;
 }
 .ai-promo > p {
@@ -6836,7 +6848,7 @@ button.stat-card:hover {
 }
 .task-card h3 {
   font-size: 14px;
-  font-weight: 550;
+  font-weight: 600;
   line-height: 1.6;
   color: #656575;
 }
@@ -7485,7 +7497,7 @@ button.stat-card:hover {
 }
 .auth-story-copy > h1 {
   font-size: 58px;
-  font-weight: 550;
+  font-weight: 600;
   line-height: 1.15;
   letter-spacing: -1.8px;
   color: #eeeef1;
@@ -7525,7 +7537,7 @@ button.stat-card:hover {
   color: #8b7f61;
 }
 .auth-preview-heading > strong {
-  font-weight: 550;
+  font-weight: 600;
 }
 .auth-preview-heading > span {
   margin-left: auto;
@@ -7885,7 +7897,7 @@ button.stat-card:hover {
   }
   .task-row-title > strong {
     font-size: 13px;
-    font-weight: 500;
+    font-weight: 400;
   }
   .task-row-title > span {
     font-size: 10px;
@@ -8381,14 +8393,6 @@ button.stat-card:hover {
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
-.task-column.can-drop {
-  border-style: dashed;
-  border-color: #d9c690;
-}
-.task-column.drop-active {
-  background: #fff8e8;
-  border-color: #dfba61;
-}
 .task-card.drop-before:before {
   content: "";
   position: absolute;
@@ -8411,11 +8415,6 @@ button.stat-card:hover {
   display: flex;
   align-items: center;
   gap: 6px;
-}
-.card-grip {
-  display: flex;
-  color: var(--muted);
-  cursor: grab;
 }
 .card-read-only {
   color: var(--muted);
@@ -8816,7 +8815,7 @@ button.stat-card:hover {
   border-radius: var(--radius-control);
   color: var(--text);
   font-size: 0.875rem;
-  font-weight: 650;
+  font-weight: 600;
 }
 .profile-colleague-add > summary::marker,
 .profile-colleague-menu > summary::marker {
@@ -8841,7 +8840,7 @@ button.stat-card:hover {
   margin: 20px 0 4px;
   font-size: 12px;
   color: #777382;
-  font-weight: 500;
+  font-weight: 400;
 }
 .profile-colleagues > p {
   font-size: 12px;
@@ -9223,7 +9222,7 @@ button.stat-card:hover {
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   overflow: hidden;
-  font-weight: 500;
+  font-weight: 400;
 }
 .calendar-cell-tasks .calendar-task small {
   display: block;

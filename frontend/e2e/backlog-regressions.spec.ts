@@ -241,3 +241,81 @@ for (const width of [375, 1440]) {
     await expect(page).toHaveURL(/projects\/new$/);
   });
 }
+
+for (const width of [320, 390, 1440]) {
+  test(`assistant onboarding and single scroll area at ${width}px`, async ({ page }) => {
+    await mockWorkspace(page);
+    await page.setViewportSize({ width, height: width === 320 ? 500 : 850 });
+    await page.goto("/my-tasks");
+    const launch = page.locator(".assistant-launcher");
+    await launch.click();
+    const panel = page.getByRole("dialog", { name: "Сипи AI" });
+    await expect(panel.getByText("Как начать работу")).toBeVisible();
+    const header = (await panel.locator(".modal-header").boundingBox())!;
+    const context = (await panel.locator("#assistant-project").boundingBox())!;
+    expect(context.y - header.y - header.height).toBeGreaterThanOrEqual(6);
+    await expect(
+      panel.getByRole("group", { name: "Режим помощника" }).getByRole("button"),
+    ).toHaveCount(3);
+    await expect(panel.locator(".assistant-messages")).toHaveCSS("overflow-y", "auto");
+    await expect(panel.locator(".assistant-composer")).toHaveCSS("overflow-y", "visible");
+    expect(await panel.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const input = panel.getByLabel("Сообщение помощнику");
+    const send = panel.getByRole("button", { name: "Отправить сообщение" });
+    await expect(send).toBeInViewport();
+    const box = (await input.boundingBox())!;
+    expect((await send.boundingBox())!.x).toBeGreaterThan(box.x + box.width / 2);
+    await panel.getByText("Понятно").click();
+    await input.fill("Составь план");
+    await panel.getByRole("button", { name: "Черновик задач" }).click();
+    await expect(send).toBeDisabled();
+    await input.press("Enter");
+    if (width < 400) {
+      await page.setViewportSize({ width, height: 320 });
+      await expect(send).toBeInViewport({ ratio: 1 });
+      await expect(input).toBeInViewport({ ratio: 1 });
+      expect((await panel.locator(".assistant-messages").boundingBox())!.height).toBeGreaterThan(
+        48,
+      );
+      await page.setViewportSize({ width, height: 700 });
+    }
+    await panel.locator("#assistant-project").selectOption("sipi");
+    await expect(input).toHaveValue("Составь план");
+    await expect(send).toBeEnabled();
+    await expect(panel.getByRole("button", { name: "Черновик задач" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await page.keyboard.press("Escape");
+    await launch.click();
+    await expect(panel.getByText("С чего начнём?")).toBeVisible();
+    await expect(panel.getByText("Как начать работу")).toHaveCount(0);
+    await panel.getByRole("button", { name: "Как работает помощник" }).click();
+    const guide = page.getByRole("dialog", { name: "Как работает помощник" });
+    await expect(guide).toBeVisible();
+    await guide.getByText("Понятно").click();
+    await expect(guide).toHaveCount(0);
+  });
+}
+
+test("workspace loading screen remains visible until bootstrap completes", async ({ page }) => {
+  await mockWorkspace(page);
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/api/bootstrap**", async (route) => {
+    await wait;
+    await route.fallback();
+  });
+  try {
+    await page.goto("/my-tasks", { waitUntil: "domcontentloaded" });
+    const loader = page.locator(".edition-loading");
+    await expect(loader).toContainText("Загрузка страницы");
+    await expect(loader.locator(".loading-track i")).toBeVisible();
+  } finally {
+    release();
+  }
+  await expect(page.locator(".desk-heading")).toBeVisible();
+  await expect(page.locator(".edition-loading")).toHaveCount(0);
+});

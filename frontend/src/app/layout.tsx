@@ -24,8 +24,11 @@ const workspaceFont = localFont({
 
 const themeInitScript = `(function(){try{
   var root=document.documentElement;
-  root.dataset.shape=localStorage.getItem("sipi-interface-rounded")==="true"?"rounded":"sharp";
-  root.dataset.panelTone=localStorage.getItem("sipi-interface-warm-panels")==="true"?"warm":"graphite";
+  var shape=localStorage.getItem("sipi-interface-rounded");
+  root.dataset.shape=shape==="pill"?"pill":shape==="false"?"sharp":"rounded";
+  root.dataset.panelTone=localStorage.getItem("sipi-interface-warm-panels")!=="false"?"warm":"graphite";
+  root.dataset.typography=localStorage.getItem("sipi-interface-classic-type")==="true"?"classic":"sans";
+  root.dataset.dialogBackdrop=localStorage.getItem("sipi-interface-dialog-blur")!=="false"?"blur":"dim";
   var t=localStorage.getItem("sipi-theme")||"system";
   var d=t==="system"?(window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):t;
   root.dataset.theme=d;

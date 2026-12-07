@@ -298,11 +298,13 @@ export function EmptyState({
 export function LoadingState() {
   return (
     <div className="page-loading" role="status">
-      <Logo compact />
-      <p>Загрузка…</p>
-      <span className="loading-track">
-        <i />
-      </span>
+      <div className="edition-loading">
+        <Logo />
+        <span className="loading-track" aria-hidden="true">
+          <i />
+        </span>
+        <p>Загрузка страницы…</p>
+      </div>
     </div>
   );
 }

@@ -1,16 +1,22 @@
 "use client";
 
-import { useInterfacePreference, useRailActions } from "@/lib/use-preference";
+import {
+  useInterfacePreference,
+  useRailActions,
+  useMenuPreference,
+  useShapePreference,
+} from "@/lib/use-preference";
 import { useTheme } from "@/providers/ThemeProvider";
 
 export function AppearanceSettings() {
   const [railActions, setRailActions] = useRailActions();
   const [sidebar, setSidebar] = useInterfacePreference("sidebar");
-  const [rounded, setRounded] = useInterfacePreference("rounded");
+  const [shape, setShape] = useShapePreference();
   const [compact, setCompact] = useInterfacePreference("compact");
   const [dialogBlur, setDialogBlur] = useInterfacePreference("dialog-blur");
   const [warmPanels, setWarmPanels] = useInterfacePreference("warm-panels");
-  const [showMenu, setShowMenu] = useInterfacePreference("show-menu");
+  const { mode, setMode } = useMenuPreference();
+  const [classic, setClassic] = useInterfacePreference("classic-type");
   const { theme, setTheme } = useTheme();
 
   return (
@@ -44,46 +50,6 @@ export function AppearanceSettings() {
           <option value="side">Боковая панель</option>
         </select>
       </label>
-      {sidebar && (
-        <label className="profile-theme-control">
-          <span>Действия боковой панели</span>
-          <select value={railActions} onChange={(e) => setRailActions(e.target.value)}>
-            <option value="list">Список с подписями</option>
-            <option value="rows">В две строки</option>
-            <option value="icons">Ряд иконок</option>
-          </select>
-        </label>
-      )}
-      <label className="profile-theme-control">
-        <span>Плотность интерфейса</span>
-        <select
-          value={compact ? "compact" : "normal"}
-          onChange={(e) => setCompact(e.target.value === "compact")}
-        >
-          <option value="normal">Обычная</option>
-          <option value="compact">Компактная</option>
-        </select>
-      </label>
-      <label className="profile-theme-control">
-        <span>Форма элементов</span>
-        <select
-          value={rounded ? "rounded" : "sharp"}
-          onChange={(e) => setRounded(e.target.value === "rounded")}
-        >
-          <option value="sharp">Острая</option>
-          <option value="rounded">Скруглённая</option>
-        </select>
-      </label>
-      <label className="profile-theme-control">
-        <span>Фон за диалогами</span>
-        <select
-          value={dialogBlur ? "blur" : "dim"}
-          onChange={(e) => setDialogBlur(e.target.value === "blur")}
-        >
-          <option value="dim">Затемнение</option>
-          <option value="blur">Затемнение с размытием</option>
-        </select>
-      </label>
       <label className="profile-theme-control">
         <span>Оттенок плашек в светлой теме</span>
         <select
@@ -94,16 +60,67 @@ export function AppearanceSettings() {
           <option value="warm">Тёплый серый</option>
         </select>
       </label>
-      <label className="profile-theme-control">
-        <span>Кнопка меню</span>
-        <select
-          value={showMenu ? "shown" : "hidden"}
-          onChange={(event) => setShowMenu(event.target.value === "shown")}
-        >
-          <option value="hidden">Скрыта</option>
-          <option value="shown">Показана</option>
-        </select>
-      </label>
+      <details className="appearance-extra">
+        <summary>Дополнительно</summary>
+        <div>
+          <label className="profile-theme-control">
+            <span>Шрифт интерфейса</span>
+            <select
+              value={classic ? "classic" : "sans"}
+              onChange={(e) => setClassic(e.target.value === "classic")}
+            >
+              <option value="sans">Без засечек</option>
+              <option value="classic">Классический с засечками</option>
+            </select>
+          </label>
+          {sidebar && (
+            <label className="profile-theme-control">
+              <span>Действия боковой панели</span>
+              <select value={railActions} onChange={(e) => setRailActions(e.target.value)}>
+                <option value="list">Список с подписями</option>
+                <option value="rows">В две строки</option>
+                <option value="icons">Ряд иконок</option>
+              </select>
+            </label>
+          )}
+          <label className="profile-theme-control">
+            <span>Плотность интерфейса</span>
+            <select
+              value={compact ? "compact" : "normal"}
+              onChange={(e) => setCompact(e.target.value === "compact")}
+            >
+              <option value="normal">Обычная</option>
+              <option value="compact">Компактная</option>
+            </select>
+          </label>
+          <label className="profile-theme-control">
+            <span>Форма элементов</span>
+            <select value={shape} onChange={(e) => setShape(e.target.value)}>
+              <option value="sharp">Острая</option>
+              <option value="rounded">Скруглённая</option>
+              <option value="pill">Суперскруглённая</option>
+            </select>
+          </label>
+          <label className="profile-theme-control">
+            <span>Фон за диалогами</span>
+            <select
+              value={dialogBlur ? "blur" : "dim"}
+              onChange={(e) => setDialogBlur(e.target.value === "blur")}
+            >
+              <option value="dim">Затемнение</option>
+              <option value="blur">Затемнение с размытием</option>
+            </select>
+          </label>
+          <label className="profile-theme-control">
+            <span>Кнопка меню</span>
+            <select value={mode} onChange={(event) => setMode(event.target.value)}>
+              <option value="auto">Только на узких экранах</option>
+              <option value="hidden">Скрыта</option>
+              <option value="shown">Показана</option>
+            </select>
+          </label>
+        </div>
+      </details>
     </section>
   );
 }

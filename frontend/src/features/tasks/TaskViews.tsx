@@ -19,7 +19,6 @@ import {
 } from "@/lib/format";
 import { canManage } from "@/lib/permissions";
 import { useTaskSelection } from "@/lib/use-preference";
-import { WeekDeadlines } from "./WeekDeadlines";
 import type { Snapshot, Status, Task } from "@/types/domain";
 
 export function StatusBadge({ status, projectId }: { status: Status; projectId?: string }) {
@@ -329,7 +328,6 @@ export function ProjectMiniCard({ id }: { id: string }) {
 export function MyTasksView() {
   const data = useReadyData();
   const ui = useUi();
-  const [mode, setMode] = useState("Список");
   const [scope, setScope] = useState<
     "Открытые" | "Требуют внимания" | "Завершённые" | "Скрытые задачи"
   >("Открытые");
@@ -432,126 +430,86 @@ export function MyTasksView() {
           </Button>
         )}
       </header>
-      <nav className="desk-modes" aria-label="Вид рабочего пространства">
-        {["Список", "Неделя", "Проекты"].map((name, i) => (
-          <button key={name} aria-pressed={mode === name} onClick={() => setMode(name)}>
-            <Icon name={["tasks", "calendar", "folder"][i]} size={16} />
-            {name}
-          </button>
-        ))}
-      </nav>
-      {mode === "Неделя" ? (
-        <section className="desk-week">
-          <WeekDeadlines tasks={active} />
-          <Link className="text-link" href="/calendar">
-            Открыть календарь <Icon name="arrow" size={16} />
-          </Link>
-        </section>
-      ) : mode === "Проекты" ? (
-        <section className="desk-projects">
-          <div className="desk-project-actions">
-            <Link className="text-link" href="/projects">
-              Все проекты <Icon name="arrow" size={16} />
-            </Link>
-            <button
-              className="btn btn-secondary"
-              onClick={() => ui.openAssistant("Помоги создать проект и добавить первые задачи.")}
-            >
-              <Icon name="sparkles" size={16} />
-              Создать с помощником
-            </button>
-          </div>
-          <div className="mini-projects-grid">
-            {data.projects.map((p) => (
-              <ProjectMiniCard key={p.id} id={p.id} />
+      <div className="desk-columns">
+        <section className="desk-queue" aria-label="Список задач">
+          <div className="desk-scopes">
+            {(Object.keys(scopes) as (keyof typeof scopes)[]).map((name) => (
+              <button
+                key={name}
+                aria-pressed={scope === name}
+                onClick={() => {
+                  setScope(name);
+                  setLimit(30);
+                }}
+              >
+                {name} <small>{scopes[name].length}</small>
+              </button>
             ))}
           </div>
-          {!data.projects.length && <Link href="/projects/search">Найти команду</Link>}
-        </section>
-      ) : (
-        <div className="desk-columns">
-          <section className="desk-queue" aria-label="Список задач">
-            <div className="desk-scopes">
-              {(Object.keys(scopes) as (keyof typeof scopes)[]).map((name) => (
-                <button
-                  key={name}
-                  aria-pressed={scope === name}
-                  onClick={() => {
-                    setScope(name);
-                    setLimit(30);
-                  }}
-                >
-                  {name} <small>{scopes[name].length}</small>
-                </button>
-              ))}
-            </div>
-            <TaskFilters
-              personal
-              filters={filters}
-              onChange={(value) => {
-                setFilters(value);
-                setLimit(30);
-              }}
-            />
-            {groups.map(
-              (group) =>
-                group.items.some((t) => visibleIds.has(t.id)) && (
-                  <section className="desk-group" key={group.name}>
-                    <h2>{group.name}</h2>
-                    {group.items
-                      .filter((t) => visibleIds.has(t.id))
-                      .map((task) => (
-                        <div key={task.id}>
-                          <button
-                            className="desk-row"
-                            aria-pressed={selected?.id === task.id}
-                            onClick={() => setChosen(task.id)}
-                          >
-                            <span className="desk-row-copy">
-                              <strong>{task.title}</strong>
-                              <small>
-                                {projects.get(task.projectId)?.name}
-                                <UnreadComments task={task} />
-                              </small>
-                            </span>
-                            <Deadline task={task} />
-                          </button>
-                          {selected?.id === task.id && (
-                            <div className="reader-inline">{preview}</div>
-                          )}
-                        </div>
-                      ))}
-                  </section>
-                ),
-            )}
-            {ordered.length > limit && (
-              <Button variant="secondary" onClick={() => setLimit(limit + 30)}>
-                Показать ещё
-              </Button>
-            )}
-            {!selected && (
-              <EmptyState
-                icon="tasks"
-                title={mine.length ? "Задач по этим условиям нет" : "Пока нет назначенных задач"}
-                action={
-                  Object.values(filters).some(Boolean) ? (
-                    <Button variant="secondary" onClick={() => setFilters(defaultFilters)}>
-                      Сбросить фильтры
-                    </Button>
-                  ) : (
-                    <Link href="/projects">К проектам</Link>
-                  )
-                }
-              />
-            )}
-          </section>
-          {selected && (
-            <aside className="desk-reader" aria-label="Выбранная задача">
-              {preview}
-            </aside>
+          <TaskFilters
+            personal
+            filters={filters}
+            onChange={(value) => {
+              setFilters(value);
+              setLimit(30);
+            }}
+          />
+          {groups.map(
+            (group) =>
+              group.items.some((t) => visibleIds.has(t.id)) && (
+                <section className="desk-group" key={group.name}>
+                  <h2>{group.name}</h2>
+                  {group.items
+                    .filter((t) => visibleIds.has(t.id))
+                    .map((task) => (
+                      <div className="desk-item" key={task.id}>
+                        <button
+                          className="desk-row"
+                          aria-pressed={selected?.id === task.id}
+                          onClick={() => setChosen(task.id)}
+                        >
+                          <span className="desk-row-copy">
+                            <strong>{task.title}</strong>
+                            <small>
+                              {projects.get(task.projectId)?.name}
+                              <UnreadComments task={task} />
+                            </small>
+                          </span>
+                          <Deadline task={task} />
+                        </button>
+                        {selected?.id === task.id && <div className="reader-inline">{preview}</div>}
+                      </div>
+                    ))}
+                </section>
+              ),
           )}
-        </div>
-      )}
+          {ordered.length > limit && (
+            <Button variant="secondary" onClick={() => setLimit(limit + 30)}>
+              Показать ещё
+            </Button>
+          )}
+          {!selected && (
+            <EmptyState
+              icon="tasks"
+              title={mine.length ? "Задач по этим условиям нет" : "Пока нет назначенных задач"}
+              action={
+                Object.values(filters).some(Boolean) ? (
+                  <Button variant="secondary" onClick={() => setFilters(defaultFilters)}>
+                    Сбросить фильтры
+                  </Button>
+                ) : (
+                  <Link href="/projects">К проектам</Link>
+                )
+              }
+            />
+          )}
+        </section>
+        {selected && (
+          <aside className="desk-reader" aria-label="Выбранная задача">
+            {preview}
+          </aside>
+        )}
+      </div>
     </div>
   );
 }

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useReadyData } from "@/providers/DataProvider";
 import { useUi } from "@/providers/UiContext";
 import { client } from "@/services/client";
@@ -130,6 +130,29 @@ export function ProjectLayout({ children }: { children: React.ReactNode }) {
   const data = useReadyData();
   const [passportOpen, setPassportOpen] = useState(false);
   const pathname = usePathname();
+  const tabs = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const nav = tabs.current;
+    if (!nav) return;
+    const key = "sipi-project-tabs-" + projectId;
+    try {
+      nav.scrollLeft = Number(sessionStorage.getItem(key)) || 0;
+    } catch {
+      /* Private browsing */
+    }
+    const active = nav.querySelector("[aria-current]")?.getBoundingClientRect();
+    const bounds = nav.getBoundingClientRect();
+    if (active && (active.left < bounds.left || active.right > bounds.right))
+      nav.scrollLeft +=
+        active.left < bounds.left ? active.left - bounds.left : active.right - bounds.right;
+    return () => {
+      try {
+        sessionStorage.setItem(key, String(nav.scrollLeft));
+      } catch {
+        /* Private browsing */
+      }
+    };
+  }, [pathname, projectId]);
   const ui = useUi();
   const project = data.projects.find((p) => p.id === projectId);
   const members = data.memberships.filter((member) => member.projectId === projectId);
@@ -178,7 +201,7 @@ export function ProjectLayout({ children }: { children: React.ReactNode }) {
           </Button>
         )}
       </header>
-      <nav className="project-section-links" aria-label="Разделы проекта">
+      <nav ref={tabs} className="project-section-links" aria-label="Разделы проекта">
         {[
           {
             path: "",
@@ -624,7 +647,7 @@ export function MembersView() {
           </Button>
         )}
       </div>
-      <section className="panel members-panel">
+      <section className="members-panel">
         {members.map((m) => {
           const user = data.users.find((u) => u.id === m.userId)!;
           return (

@@ -1,5 +1,5 @@
 "use client";
-import { useInterfacePreference, useRailActions } from "@/lib/use-preference";
+import { useInterfacePreference, useRailActions, useMenuPreference } from "@/lib/use-preference";
 import { isAssigned } from "@/lib/permissions";
 
 import Link from "next/link";
@@ -28,7 +28,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useInterfacePreference("rail-collapsed");
   const [sidebar] = useInterfacePreference("sidebar");
   const [compact] = useInterfacePreference("compact");
-  const [showMenu] = useInterfacePreference("show-menu");
+  const { visible: showMenu } = useMenuPreference();
   const data = useData();
   const router = useRouter();
   const pathname = usePathname();
@@ -267,7 +267,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <Modal title="Меню пространства" onClose={closeNav}>
           <div className="edition-menu">
             <div className="edition-institution">
-              <Image src="/icons/mospolytech-logo-white.png" alt="" width={34} height={34} />
+              <Image
+                unoptimized
+                src="/icons/mospolytech-logo-white.png"
+                alt=""
+                width={34}
+                height={34}
+              />
               <div>
                 <strong>Московский Политех</strong>
                 <p>Проектная деятельность</p>

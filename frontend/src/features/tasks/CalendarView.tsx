@@ -173,7 +173,7 @@ export function CalendarView() {
             ))}
           </div>
           <label className="calendar-date-picker">
-            Перейти к дате
+            <span>Перейти к дате</span>
             <input
               type="date"
               value={anchor}
@@ -327,13 +327,19 @@ export function CalendarView() {
                   key={key}
                 >
                   <button
+                    type="button"
                     className="calendar-day-button"
                     onClick={() => setSelectedDay(selectedDay === key ? "" : key)}
                     aria-label={`${dateLabel(iso)}, ${plural(tasks.length)}`}
                     aria-pressed={selectedDay === key}
                   >
-                    {date.getUTCDate()}
-                    <span className="calendar-mobile-count">{tasks.length || ""}</span>
+                    <span className="calendar-day-label" aria-hidden="true">
+                      {["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"][date.getUTCDay()]}
+                    </span>
+                    <span className="calendar-day-number">
+                      {date.getUTCDate()}
+                      <span className="calendar-mobile-count">{tasks.length || ""}</span>
+                    </span>
                   </button>
                   <div className="calendar-cell-tasks">
                     {tasks.slice(0, 2).map((t) => (

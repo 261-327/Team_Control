@@ -20,7 +20,7 @@ export function ProjectStatisticsView() {
   return (
     <section aria-label="Статистика задач проекта" className="panel statistics-panel">
       <h2>Статистика задач</h2>
-      <p className="muted">Включены все задачи проекта, независимо от фильтров доски.</p>
+
       <div className="statistics-summary">
         {[
           ["Всего задач", stats.total],
@@ -49,13 +49,9 @@ export function ProjectStatisticsView() {
         ))}
       </ul>
       <h3>По участникам</h3>
-      <p className="muted">
-        Задача с несколькими исполнителями учитывается у каждого. В сводке она считается один раз.
-        Завершёнными считаются задачи этапа «Готово».
-      </p>
+
       <div className="statistics-table">
-        <table>
-          <caption>Назначения участников проекта</caption>
+        <table aria-label="Назначения участников проекта">
           <thead>
             <tr>
               {["Участник", "Всего", "Выполнено", "Просрочено"].map((label) => (
@@ -79,14 +75,6 @@ export function ProjectStatisticsView() {
           </tbody>
         </table>
       </div>
-      <p className="statistics-remainder">
-        Без исполнителя: {stats.unassigned.total}. С назначениями вне текущего состава:{" "}
-        {stats.formerAssignees.total}.
-      </p>
-      <p className="muted">
-        Назначения вне состава входят в общую сводку, но не в строки текущих участников. Суммы по
-        участникам могут превышать общее число задач.
-      </p>
     </section>
   );
 }
