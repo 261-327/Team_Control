@@ -40,6 +40,7 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
         onSubmitForReview = { task -> submitForReview(task) },
         onClick = { task -> requireContext().openTask(task.id) },
         onTakeTask = { task -> takeTask(task) },
+        onStartTask = { task -> startTask(task) },
     )
     private var binding: FragmentTaskBinding? = null
     private var dashboardFilter: DashboardFilter? = null
@@ -149,6 +150,7 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
     }
 
     private fun submitForReview(task: Task) {
+        if (!TaskRepository.canMove(task, TaskStatus.REVIEW)) return
         requireContext().confirmTaskSubmitForReview(task) {
             ApiClient.moveTask(task.id, "in_review", { response ->
                 response.onSuccess { snapshot ->
@@ -178,6 +180,14 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
                 }
             }
         }
+    }
+
+    private fun startTask(task: Task) {
+        if (!TaskRepository.canMove(task, TaskStatus.IN_PROGRESS)) return
+        ApiClient.moveTask(task.id, "in_progress", { result ->
+            result.onSuccess { ApiClient.applyMutation(it, UserStore(requireContext())) }
+                .onFailure { Snackbar.make(requireView(), it.message ?: "Не удалось начать работу", Snackbar.LENGTH_LONG).show() }
+        })
     }
 
     /** Активити, которое показывает статистику над вкладками и должно обновляться после изменений. */

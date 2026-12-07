@@ -1,0 +1,6 @@
+# Optional: dedicated worker or the isolated Vercel speech bundle.
+-r requirements.txt
+av==19.0.2
+numpy==2.5.5
+sherpa-onnx==2.0.1
+faster-whisper==1.2.1

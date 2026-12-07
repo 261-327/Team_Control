@@ -5,6 +5,7 @@ from django.db.models import Q
 from django.utils import timezone
 from .models import (
     Column,
+    CommentNotification,
     Comment,
     Invitation,
     Material,
@@ -40,6 +41,7 @@ def project_json(project):
     )
     result.update(
         createdAt=stamp(project.created_at),
+        joinPolicy="invitation",
         columns=[
             {
                 "id": status,
@@ -209,9 +211,9 @@ def snapshot(request):
                 "name": person.get_full_name().strip() or person.username,
                 "username": person.username if person.pk in visible_users else "",
                 "email": person.email
-                if person.pk in visible_users or user.account_type == "staff"
+                if person.pk in visible_users
                 else "",
-                "bio": person.bio,
+                "bio": person.bio if person.pk in visible_users else "",
                 "color": COLORS[person.pk % len(COLORS)],
                 "kind": person.account_type,
                 "scopeProjectIds": [
@@ -221,10 +223,13 @@ def snapshot(request):
                 ],
             }
         )
+    unread_counts = {}
+    for task_id in CommentNotification.objects.filter(user=user, read_at=None, comment__task__in=tasks).values_list("comment__task_id", flat=True):
+        unread_counts[task_id] = unread_counts.get(task_id, 0) + 1
     result.update(
         sessionId=str(user.pk),
         projects=[project_json(p) for p in projects],
-        tasks=[task_json(t) for t in tasks],
+        tasks=[{**task_json(t), "unreadCommentCount": unread_counts.get(t.pk, 0)} for t in tasks],
         events=[
             {
                 "id": str(e.pk),
@@ -241,6 +246,8 @@ def snapshot(request):
                 "taskId": str(c.task_id),
                 "userId": str(c.user_id or ""),
                 "text": c.text,
+                "editedAt": stamp(c.edited_at),
+                "attachments": comment_attachment_json(c),
                 "createdAt": stamp(c.created_at),
             }
             for c in comments
@@ -252,6 +259,11 @@ def snapshot(request):
                 "title": m.title,
                 "description": m.description,
                 "url": m.url,
+                "kind": m.kind,
+                "taskId": str(m.task_id) if m.task_id else "",
+                "fileName": m.original_filename,
+                "fileSize": m.file_size,
+                "contentType": m.content_type,
                 "createdBy": str(m.created_by_id or ""),
                 "createdAt": stamp(m.created_at),
             }
@@ -289,3 +301,13 @@ def project_member_json(project, membership=None):
         "specialization": specialization,
         "customRole": custom_role,
     }
+
+
+def comment_attachment_json(comment):
+    from .models import CommentAttachment
+    attachment = CommentAttachment.objects.filter(comment=comment).first()
+    if not attachment:
+        return []
+    return [{"id": str(attachment.pk), "fileName": attachment.original_filename,
+             "fileSize": attachment.file_size, "contentType": attachment.content_type,
+             "downloadUrl": f"/api/comment-attachments/{attachment.pk}/download/"}]

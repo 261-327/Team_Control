@@ -6,6 +6,8 @@ independently of the controls displayed in the browser.
 
 import json
 import logging
+import os
+import uuid
 from datetime import timedelta
 from functools import wraps
 from smtplib import SMTPException
@@ -21,7 +23,8 @@ from django.core.mail import get_connection, send_mail
 from django.core.validators import URLValidator, validate_email
 from django.db import IntegrityError, transaction
 from django.db.models import Q
-from django.http import Http404, HttpResponse, JsonResponse
+from django.http import Http404, JsonResponse
+from django.http.response import HttpResponseBase
 from django.middleware.csrf import get_token
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
@@ -49,6 +52,7 @@ from .memberships import accessible, remove_project_participant
 from .rate_limits import RateLimitUnavailable, clear as clear_rate, client_identity, consume
 from .serializers import (
     challenge_json,
+    comment_attachment_json,
     invitation_json,
     project_json,
     public_project,
@@ -57,6 +61,7 @@ from .serializers import (
     status_key,
     task_json,
 )
+from .file_uploads import FileUploadError, MAX_FILE_BYTES, download_file, validate_file, upload_request_id
 from .workflow import STATUSES
 
 
@@ -78,7 +83,7 @@ def csrf_failure(request, reason=""):
     return default_csrf_failure(request, reason=reason)
 
 
-def endpoint(methods=("GET",), public=False):
+def endpoint(methods=("GET",), public=False, multipart=False):
     def decorate(fn):
         @never_cache
         @wraps(fn)
@@ -91,7 +96,11 @@ def endpoint(methods=("GET",), public=False):
                 return error("Войдите в аккаунт.", "unauthenticated", 401)
             try:
                 body = {}
-                if request.method in ("POST", "PATCH", "PUT"):
+                if request.method in ("POST", "PATCH", "PUT") and multipart:
+                    if not (request.content_type or "").startswith("multipart/form-data"):
+                        raise APIError("Отправьте файл через форму загрузки.")
+                    body = request.POST.dict()
+                elif request.method in ("POST", "PATCH", "PUT"):
                     if request.content_type != "application/json":
                         raise APIError("Отправьте данные в формате JSON.")
                     try:
@@ -102,9 +111,11 @@ def endpoint(methods=("GET",), public=False):
                         raise APIError("Ожидается объект JSON.")
                 request.data = body
                 result = fn(request, *args, **kwargs)
-                return result if isinstance(result, HttpResponse) else JsonResponse(result or {})
+                return result if isinstance(result, HttpResponseBase) else JsonResponse(result or {})
             except APIError as exc:
                 return error(exc.message, exc.code, exc.status)
+            except FileUploadError as exc:
+                return error(str(exc), exc.code, exc.status)
             except RateLimitUnavailable:
                 return error("Сервис входа временно недоступен. Попробуйте позже.", "unavailable", 503)
             except Http404:
@@ -202,9 +213,10 @@ def can_manage(user, project):
 def project_for(user, project_id, manage=False, lock=False):
     # Lock the parent row before reading capacity/positions to serialize API writes on PostgreSQL.
     qs = Project.objects.select_for_update() if lock else Project.objects.all()
-    project = get_object_or_404(
-        qs.filter(pk__in=accessible(user).values("pk")), pk=identifier(project_id)
-    )
+    project = get_object_or_404(qs, pk=identifier(project_id))
+    # Read membership after acquiring the parent lock. A waiter must see revocation.
+    if not accessible(user).filter(pk=project.pk).exists():
+        raise Http404
     if manage and not can_manage(user, project):
         raise APIError("Это действие доступно руководителю проекта.", "forbidden", 403)
     return project
@@ -468,13 +480,26 @@ def auth_resend(request):
 
 @endpoint(("POST",), public=True)
 def auth_verify(request):
+    # Malformed input still consumes a shared transport budget, not an OTP guess.
+    require_rate(
+        "verify-ip", (client_identity(request),), 100, 300,
+        "Слишком много запросов. Попробуйте позже.",
+    )
+    code = request.data.get("code")
+    if (
+        not isinstance(code, str)
+        or len(code) != 6
+        or not code.isascii()
+        or not code.isdigit()
+    ):
+        raise APIError("Введите шестизначный код.", "invalid_code_format")
     with transaction.atomic():
         user = challenge_user(request)
         if not user.otp_expiry or user.otp_expiry <= timezone.now():
             raise APIError("Срок кода истёк. Запросите новый код.")
         if user.otp_attempts >= 5:
             raise APIError("Попытки исчерпаны. Запросите новый код, когда станет доступна повторная отправка.")
-        if not user.is_otp_valid(text(request.data, "code", 6)):
+        if not user.is_otp_valid(code):
             user.otp_attempts += 1
             user.save(update_fields=["otp_attempts"])
             # Return inside atomic so failed attempts are committed, not rolled back.
@@ -640,16 +665,8 @@ def profile(request):
 @endpoint()
 def directory(request):
     query = request.GET.get("q", "").strip()[:255]
-    if not query or not settings.PROJECT_SELF_JOIN_ENABLED:
-        return {"projects": []}
-    return {
-        "projects": [
-            public_project(p)
-            for p in Project.objects.filter(name__icontains=query)
-            .exclude(pk__in=accessible(request.user).values("pk"))
-            .order_by("name")[:50]
-        ]
-    }
+    projects = accessible(request.user).filter(name__icontains=query).order_by("name")[:50]
+    return {"projects": [public_project(project) for project in projects] if query else []}
 
 
 @endpoint(("GET", "POST"))
@@ -721,6 +738,16 @@ def projects(request):
     return {"project": project_json(p), "snapshot": snapshot(request)}
 
 
+
+
+@endpoint(("PATCH",))
+def update_project_description(request, project_id):
+    with transaction.atomic():
+        project = project_for(request.user, project_id, manage=True)
+        description = text(request.data, "description", 10000)
+        project.description = description
+        project.save(update_fields=["description"])
+    return {"project": project_json(project), "snapshot": snapshot(request)}
 
 
 @endpoint(("GET", "PATCH", "DELETE"))
@@ -948,24 +975,9 @@ def project_members(request, project_id):
 
 @endpoint(("POST",))
 def join_project(request, project_id):
-    if not settings.PROJECT_SELF_JOIN_ENABLED:
-        raise APIError("Вступление в проект доступно по приглашению руководителя.", "forbidden", 403)
-    roles = role_values(request.data.get("role"))
-    with transaction.atomic():
-        p = get_object_or_404(Project.objects.select_for_update(), pk=project_id)
-        if not p.memberships.filter(user=request.user, is_confirmed=True).exists():
-            Membership.objects.update_or_create(
-                project=p,
-                user=request.user,
-                defaults={
-                    **roles,
-                    "is_confirmed": True,
-                    "access_role": "teacher"
-                    if request.user.account_type == "teacher"
-                    else "member",
-                },
-            )
-    return {"snapshot": snapshot(request)}
+    raise APIError(
+        "Вступление в проект доступно по приглашению руководителя.", "forbidden", 403
+    )
 
 
 @endpoint(("POST",))
@@ -999,6 +1011,29 @@ def update_my_role(request, project_id):
             setattr(membership, field, value)
         membership.full_clean()
         membership.save(update_fields=list(roles))
+    return {"snapshot": snapshot(request)}
+
+
+@endpoint(("PATCH",))
+def update_member_role(request, project_id, user_id):
+    from .models import ProjectEvent
+
+    roles = role_values(request.data)
+    with transaction.atomic():
+        project = project_for(request.user, project_id, manage=True, lock=True)
+        membership = get_object_or_404(
+            Membership.objects.select_for_update(),
+            project=project, user_id=user_id, is_confirmed=True,
+        )
+        previous = membership.role_description
+        for field, value in roles.items():
+            setattr(membership, field, value)
+        membership.full_clean()
+        membership.save(update_fields=list(roles))
+        ProjectEvent.objects.create(
+            project=project, user=request.user,
+            text=f"Изменена профессия участника {user_id}: {previous} → {membership.role_description}",
+        )
     return {"snapshot": snapshot(request)}
 
 
@@ -1287,23 +1322,32 @@ def move_task(request, task_id):
                 raise APIError("Порядок задач изменился. Обновите доску.", "conflict", 409)
         ordered.insert(index, t)
         t.column = col
+        # Запоминаем старые значения до изменения — нужны для истории
+        old_result_url = t.result_url if status != old else None
+
         if status != old:
             t.submitted_at = (
                 timezone.now()
                 if status == "in_review"
-                else (None if status in ("todo", "in_progress") else t.submitted_at)
+                else (None if status != "done" else t.submitted_at)
             )
             t.accepted_at = timezone.now() if status == "done" else None
-            if "resultUrl" in request.data:
+            if status not in ("in_review", "done"):
+                t.result_url = ""
+            elif "resultUrl" in request.data:
                 t.result_url = web_url(request.data, "resultUrl")
         t.save()
         for position, item in enumerate(ordered):
             item.position = position
         Task.objects.bulk_update(ordered, ["position"])
         if old != status:
-            log_event(
-                t, request.user, f"{old_label} → {col.name}" + (f". {reason}" if reason else "")
-            )
+            event_text = f"{old_label} → {col.name}"
+            if reason:
+                event_text += f". {reason}"
+            # Записываем старый результат в историю, если он был очищен
+            if old_result_url and status not in ("in_review", "done"):
+                event_text += f" [предыдущий результат: {old_result_url}]"
+            log_event(t, request.user, event_text)
     return {"snapshot": snapshot(request)}
 
 
@@ -1340,6 +1384,8 @@ def comments(request, task_id):
                     "taskId": str(comment.task_id),
                     "userId": str(comment.user_id or ""),
                     "text": comment.text,
+                    "editedAt": comment.edited_at.isoformat() if comment.edited_at else "",
+                    "attachments": comment_attachment_json(comment),
                     "createdAt": (
                         comment.created_at.isoformat()
                         if comment.created_at
@@ -1350,9 +1396,11 @@ def comments(request, task_id):
             ]
         }
 
-    # POST — прежнее создание комментария.
+    from .models import CommentNotification
+
     with transaction.atomic():
-        Comment.objects.create(
+        project = project_for(request.user, task.column.board.project_id, lock=True)
+        comment = Comment.objects.create(
             task=task,
             user=request.user,
             text=text(
@@ -1363,6 +1411,83 @@ def comments(request, task_id):
             ),
         )
 
+        notify_comment(project, task, comment, request.user)
+
+    return {"snapshot": snapshot(request)}
+
+
+@endpoint(("POST",))
+def read_comments(request, task_id):
+    from .models import CommentNotification
+
+    with transaction.atomic():
+        task = get_object_or_404(Task.objects.select_related("column__board"), pk=task_id)
+        project_for(request.user, task.column.board.project_id, lock=True)
+        seen = get_object_or_404(Comment, pk=identifier(request.data.get("lastCommentId")), task=task)
+        CommentNotification.objects.filter(
+            user=request.user, comment__task=task, comment_id__lte=seen.pk, read_at=None,
+        ).update(read_at=timezone.now())
+    return {"snapshot": snapshot(request)}
+
+
+@endpoint(("POST",))
+def create_column(request, project_id):
+    with transaction.atomic():
+        p = project_for(request.user, project_id, manage=True, lock=True)
+        name, limit = column_values(request.data)
+        names = list(STATUSES.values()) + list(
+            Column.objects.filter(board__project=p).values_list("name", flat=True)
+        )
+        if any(name.casefold() == existing.casefold() for existing in names):
+            raise APIError("Этап с таким названием уже есть.", "conflict", 409)
+        board = p.boards.order_by("pk").first() or Board.objects.create(
+            project=p, name="Основная доска"
+        )
+        last = board.columns.order_by("-position", "-pk").first()
+        Column.objects.create(
+            board=board,
+            name=name,
+            max_tasks=limit,
+            position=max(last.position + 1 if last else 0, len(STATUSES)),
+        )
+    return {"snapshot": snapshot(request)}
+
+
+def column_values(data):
+    limit = data.get("limit")
+    if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 15:
+        raise APIError("Лимит должен быть от 1 до 15.")
+    return text(data, "name", 100, True), limit
+
+
+@endpoint(("POST",))
+def remove_column(request, project_id, status):
+    with transaction.atomic():
+        project = project_for(request.user, project_id, manage=True, lock=True)
+        if not status.startswith("column_"):
+            raise APIError("Основной этап нужен для работы проекта.")
+        source = column_for(project, status)
+        tasks = list(source.tasks.select_for_update().order_by("position", "pk"))
+        if tasks:
+            destination = text(request.data, "target", 40, True)
+            if destination == status:
+                raise APIError("Выберите другой этап.")
+            target = column_for(project, destination)
+            existing = status_tasks(project, destination)
+            if existing.count() + len(tasks) > target.max_tasks:
+                raise APIError("В выбранном этапе не хватает места.", "capacity", 409)
+            last = existing.order_by("-position").first()
+            start = last.position + 1 if last else 0
+            now = timezone.now()
+            for offset, task in enumerate(tasks):
+                task.column = target
+                task.position = start + offset
+                task.updated_at = now
+                task.submitted_at = now if destination == "in_review" else None
+                task.accepted_at = now if destination == "done" else None
+                log_event(task, request.user, f"{source.name} → {target.name}")
+            Task.objects.bulk_update(tasks, ["column", "position", "updated_at", "submitted_at", "accepted_at"])
+        source.delete()
     return {"snapshot": snapshot(request)}
 
 
@@ -1371,14 +1496,12 @@ def update_column(request, project_id, status):
     with transaction.atomic():
         p = project_for(request.user, project_id, manage=True, lock=True)
         col = column_for(p, status)
-        limit = request.data.get("limit")
-        if isinstance(limit, bool) or not isinstance(limit, int) or not 1 <= limit <= 15:
-            raise APIError("Лимит должен быть от 1 до 15.")
+        name, limit = column_values(request.data)
         if status_tasks(p, status).count() > limit:
             raise APIError(
                 "В колонке уже больше задач. Сначала переместите часть из них.", "capacity", 409
             )
-        col.name, col.max_tasks = text(request.data, "name", 100, True), limit
+        col.name, col.max_tasks = name, limit
         col.save(update_fields=["name", "max_tasks"])
     return {"snapshot": snapshot(request)}
 
@@ -1386,7 +1509,7 @@ def update_column(request, project_id, status):
 @endpoint(("POST",))
 def materials(request, project_id):
     with transaction.atomic():
-        p = project_for(request.user, project_id, manage=True)
+        p = project_for(request.user, project_id, manage=True, lock=True)
         Material.objects.create(
             project=p,
             created_by=request.user,
@@ -1401,10 +1524,16 @@ def materials(request, project_id):
 def material_detail(request, material_id):
     with transaction.atomic():
         m = get_object_or_404(Material, pk=material_id)
-        project_for(request.user, m.project_id, manage=True)
+        project = project_for(request.user, m.project_id, lock=True)
+        m = get_object_or_404(Material, pk=material_id)
+        own_task_file = m.kind == "file" and m.task_id and m.created_by_id == request.user.pk
+        if not can_manage(request.user, project) and not (request.method == "DELETE" and own_task_file):
+            raise APIError("Удалить файл может его автор или руководитель проекта.", "forbidden", 403)
         if request.method == "DELETE":
-            m.delete()
+            m.delete()  # pre_delete signal removes private bytes after the transaction commits.
         else:
+            if m.kind != "link":
+                raise APIError("Файловый материал нельзя редактировать как ссылку.")
             m.title, m.description, m.url = (
                 text(request.data, "title", 255, True),
                 text(request.data, "description", 2000),
@@ -1412,6 +1541,57 @@ def material_detail(request, material_id):
             )
             m.save(update_fields=["title", "description", "url"])
     return {"snapshot": snapshot(request)}
+
+
+
+MAX_PROJECT_FILE_SIZE = MAX_FILE_BYTES
+
+
+@endpoint(("POST",), multipart=True)
+def material_file_upload(request, project_id):
+    if not settings.PROJECT_FILE_UPLOADS_ENABLED:
+        raise APIError("Постоянное хранилище файлов ещё не настроено.", "storage_unavailable", 503)
+    material = None
+    try:
+        with transaction.atomic():
+            task_id = request.data.get("taskId")
+            project = project_for(request.user, project_id, manage=not bool(task_id), lock=True)
+            task = get_object_or_404(Task, pk=identifier(task_id), column__board__project=project) if task_id else None
+            if not consume("file-upload", (str(request.user.pk),), 40, 3600):
+                raise APIError("Слишком много загрузок. Попробуй позже.", "rate_limit", 429)
+            request_id = upload_request_id(request.data)
+            existing = Material.objects.filter(upload_request_id=request_id).first()
+            if existing:
+                if existing.project_id != project.pk or existing.created_by_id != request.user.pk or existing.task_id != (task.pk if task else None):
+                    raise Http404
+                return {"snapshot": snapshot(request)}
+            uploaded = validate_file(request.FILES.get("file"))
+            material = Material(
+                upload_request_id=request_id,
+                project=project, task=task, created_by=request.user,
+                title=text(request.data, "title", 255) or uploaded.name,
+                description=text(request.data, "description", 2000), kind="file",
+                original_filename=uploaded.name, file_size=len(uploaded.data), content_type=uploaded.content_type,
+            )
+            material.file.save(uuid.uuid4().hex + os.path.splitext(uploaded.name)[1].lower(), uploaded.content(), save=False)
+            material.save()
+    except Exception:
+        if material and material.file and material.file._committed:
+            material.file.delete(save=False)
+        raise
+    return {"snapshot": snapshot(request)}
+
+
+@endpoint(("GET",))
+def material_file_download(request, material_id):
+    if not settings.PROJECT_FILE_UPLOADS_ENABLED:
+        raise APIError("Постоянное хранилище файлов ещё не настроено.", "storage_unavailable", 503)
+    material = get_object_or_404(Material, pk=material_id, kind="file")
+    project_for(request.user, material.project_id)
+    try:
+        return download_file(material.file, material.original_filename)
+    except (OSError, ValueError):
+        raise Http404 from None
 
 
 @endpoint(("POST",))
@@ -1443,9 +1623,9 @@ def invitations(request, project_id):
 @endpoint(("DELETE", "POST"))
 def invitation_detail(request, invitation_id):
     with transaction.atomic():
-        invitation = get_object_or_404(
-            Invitation.objects.select_for_update().select_related("project"), pk=invitation_id
-        )
+        project_id = get_object_or_404(Invitation, pk=invitation_id).project_id
+        p = get_object_or_404(Project.objects.select_for_update(), pk=project_id)
+        invitation = get_object_or_404(Invitation.objects.select_for_update(), pk=invitation_id, project=p)
         if request.method == "DELETE":
             project_for(request.user, invitation.project_id, manage=True)
             if invitation.status != "pending":
@@ -1483,3 +1663,42 @@ def frontend_redirect(request, path=""):
         + ("?" + request.META["QUERY_STRING"] if request.META.get("QUERY_STRING") else "")
     )
 
+
+
+@endpoint(("PATCH", "DELETE"))
+def delete_comment(request, task_id, comment_id):
+    with transaction.atomic():
+        task = get_object_or_404(Task.objects.select_related("column__board"), pk=task_id)
+        project_for(request.user, task.column.board.project_id, lock=True)
+        comment = Comment.objects.select_for_update().filter(pk=comment_id, task=task).first()
+        if comment is not None:
+            if comment.user_id != request.user.pk:
+                raise APIError("Удалять можно только свои комментарии.", "forbidden", 403)
+            if request.method == "PATCH":
+                value = text(request.data, "text", 2000, True)
+                if comment.text != value:
+                    if request.data.get("originalText") != comment.text:
+                        raise APIError("Комментарий уже изменён. Обновите его перед сохранением.", "conflict", 409)
+                    comment.text = value
+                    comment.edited_at = timezone.now()
+                    comment.save(update_fields=["text", "edited_at"])
+            else:
+                comment.delete()
+        elif request.method == "PATCH":
+            raise Http404
+    return {"snapshot": snapshot(request)}
+
+def notify_comment(project, task, comment, user):
+    from .models import CommentNotification
+    participants = set(
+        project.memberships.filter(is_confirmed=True, user__is_active=True)
+        .values_list("user_id", flat=True)
+    )
+    participants.add(project.owner_id)
+    recipients = {project.owner_id, task.creator_id}
+    recipients.update(task.assignees.values_list("pk", flat=True))
+    recipients.update(task.comments.values_list("user_id", flat=True))
+    recipients = (recipients & participants) - {user.pk, None}
+    CommentNotification.objects.bulk_create(
+        [CommentNotification(comment=comment, user_id=user_id) for user_id in recipients]
+    )

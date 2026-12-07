@@ -3,6 +3,7 @@ import re
 from datetime import timedelta
 from unittest.mock import patch
 from django.core import mail
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, Client, override_settings
 from django.utils import timezone
 from .models import WorkspaceUser, Project, Membership, Board, Column, Task, Comment, TaskEvent, Material, Invitation
@@ -35,6 +36,25 @@ class APITests(TestCase):
         self.assertEqual(response.status_code, 200, response.content)
         return response.json()['task']['id']
 
+    def test_remove_stage_keeps_tasks_and_enforces_capacity_and_permissions(self):
+        source = Column.objects.create(board=self.board, name='Дополнительный этап', position=4)
+        task_id = self.create_task()
+        Task.objects.filter(pk=task_id).update(column=source)
+        self.create_task()
+        target = self.board.columns.get(workflow_status='todo')
+        target.max_tasks = 1
+        target.save()
+        route = f'projects/{self.project.pk}/columns/column_{source.pk}/remove'
+        self.client.force_login(self.member)
+        self.assertEqual(self.call(route, {'target': 'todo'}).status_code, 403)
+        self.client.force_login(self.owner)
+        self.assertEqual(self.call(route, {'target': 'todo'}).status_code, 409)
+        self.assertEqual(Task.objects.get(pk=task_id).column_id, source.pk)
+        self.assertEqual(self.call(route, {'target': 'in_progress'}).status_code, 200)
+        self.assertFalse(Column.objects.filter(pk=source.pk).exists())
+        self.assertEqual(Task.objects.get(pk=task_id).column.workflow_status, 'in_progress')
+        self.assertEqual(self.call(f'projects/{self.project.pk}/columns/todo/remove').status_code, 400)
+
     def test_snapshot_is_real_scoped_and_anonymous_has_no_data(self):
         self.create_task()
         data = self.client.get('/api/bootstrap/').json()
@@ -60,8 +80,11 @@ class APITests(TestCase):
         self.assertEqual(self.call(f'tasks/{tid}/comments', {'text': 'Можно проверять'}).status_code, 200)
         self.client.force_login(self.owner)
         self.assertEqual(self.call(f'tasks/{tid}/move', {'status': 'in_progress'}).status_code, 400)
+        # in_review → in_progress очищает result_url (новое поведение)
         self.assertEqual(self.call(f'tasks/{tid}/move', {'status': 'in_progress', 'reason': 'Добавить проверку'}).status_code, 200)
+        self.assertEqual(Task.objects.get(pk=tid).result_url, "")  # result_url очищен при возврате
         self.client.force_login(self.member)
+        # Повторная сдача БЕЗ resultUrl
         self.call(f'tasks/{tid}/move', {'status': 'in_review'})
         self.client.force_login(self.owner)
         self.call(f'tasks/{tid}/move', {'status': 'done'})
@@ -69,11 +92,112 @@ class APITests(TestCase):
         self.assertEqual(task['status'], 'done')
         self.assertTrue(task['acceptedAt'])
         self.assertTrue(task['submittedAt'])
-        self.assertTrue(task['resultUrl'].startswith('https://github.com'))
+        # resultUrl пустой — повторная сдача без URL
+        self.assertEqual(task['resultUrl'], "")
         self.assertEqual(Comment.objects.count(), 1)
         self.assertEqual(TaskEvent.objects.filter(task_id=tid).count(), 6)
         self.call(f'tasks/{tid}/move', {'status': 'todo'})
-        self.assertIsNone(Task.objects.get(pk=tid).accepted_at)
+        task_after_reset = Task.objects.get(pk=tid)
+        self.assertIsNone(task_after_reset.accepted_at)
+        self.assertIsNone(task_after_reset.submitted_at)
+        self.assertEqual(task_after_reset.result_url, "")  # result_url остаётся пустым
+
+    def test_result_url_cleared_on_return_to_todo(self):
+        """done → todo: result_url, submitted_at, accepted_at очищаются, история сохраняется"""
+        tid = self.create_task()
+        self.client.force_login(self.member)
+        self.call(f'tasks/{tid}/move', {'status': 'in_progress'})
+        self.call(f'tasks/{tid}/move', {'status': 'in_review', 'resultUrl': 'https://github.com/test1'})
+        self.client.force_login(self.owner)
+        self.call(f'tasks/{tid}/move', {'status': 'done'})
+        task = Task.objects.get(pk=tid)
+        self.assertEqual(task.result_url, 'https://github.com/test1')
+        self.assertIsNotNone(task.submitted_at)
+        self.assertIsNotNone(task.accepted_at)
+        # Сброс в todo
+        self.call(f'tasks/{tid}/move', {'status': 'todo'})
+        task = Task.objects.get(pk=tid)
+        self.assertEqual(task.result_url, "")
+        self.assertIsNone(task.submitted_at)
+        self.assertIsNone(task.accepted_at)
+        # Проверка истории
+        self.assertTrue(
+            TaskEvent.objects.filter(
+                task_id=tid,
+                text__contains="[предыдущий результат: https://github.com/test1]",
+            ).exists()
+        )
+
+    def test_result_url_cleared_on_return_to_in_progress(self):
+        """in_review → in_progress: result_url и submitted_at очищаются"""
+        tid = self.create_task()
+        self.client.force_login(self.member)
+        self.call(f'tasks/{tid}/move', {'status': 'in_progress'})
+        self.call(f'tasks/{tid}/move', {'status': 'in_review', 'resultUrl': 'https://github.com/test2'})
+        self.client.force_login(self.owner)
+        self.call(f'tasks/{tid}/move', {'status': 'in_progress', 'reason': 'Нужно доработать'})
+        task = Task.objects.get(pk=tid)
+        self.assertEqual(task.result_url, "")
+        self.assertIsNone(task.submitted_at)
+        self.assertIsNone(task.accepted_at)
+        # Проверка истории
+        self.assertTrue(
+            TaskEvent.objects.filter(
+                task_id=tid,
+                text__contains="[предыдущий результат: https://github.com/test2]",
+            ).exists()
+        )
+
+    def test_result_url_cleared_on_in_review_to_todo(self):
+        """in_review → todo (руководитель сбрасывает): result_url очищается"""
+        tid = self.create_task()
+        self.client.force_login(self.member)
+        self.call(f'tasks/{tid}/move', {'status': 'in_progress'})
+        self.call(f'tasks/{tid}/move', {'status': 'in_review', 'resultUrl': 'https://github.com/test3'})
+        self.client.force_login(self.owner)
+        self.call(f'tasks/{tid}/move', {'status': 'todo'})
+        task = Task.objects.get(pk=tid)
+        self.assertEqual(task.result_url, "")
+        self.assertIsNone(task.submitted_at)
+        self.assertIsNone(task.accepted_at)
+
+    def test_result_url_preserved_on_forward_transitions(self):
+        """Обычные переходы вперёд сохраняют result_url"""
+        tid = self.create_task()
+        self.client.force_login(self.member)
+        self.call(f'tasks/{tid}/move', {'status': 'in_progress'})
+        self.call(f'tasks/{tid}/move', {'status': 'in_review', 'resultUrl': 'https://github.com/preserved'})
+        task = Task.objects.get(pk=tid)
+        self.assertEqual(task.result_url, 'https://github.com/preserved')
+        # in_review → done сохраняет URL
+        self.client.force_login(self.owner)
+        self.call(f'tasks/{tid}/move', {'status': 'done'})
+        task = Task.objects.get(pk=tid)
+        self.assertEqual(task.result_url, 'https://github.com/preserved')
+
+    def test_resubmission_with_new_url(self):
+        """Повторная сдача с новой ссылкой заменяет старую"""
+        tid = self.create_task()
+        self.client.force_login(self.member)
+        # Первый цикл
+        self.call(f'tasks/{tid}/move', {'status': 'in_progress'})
+        self.call(f'tasks/{tid}/move', {'status': 'in_review', 'resultUrl': 'https://github.com/url-a'})
+        self.client.force_login(self.owner)
+        self.call(f'tasks/{tid}/move', {'status': 'in_progress', 'reason': 'Первый раз'})
+        # Второй цикл
+        self.client.force_login(self.member)
+        self.call(f'tasks/{tid}/move', {'status': 'in_review', 'resultUrl': 'https://github.com/url-b'})
+        self.client.force_login(self.owner)
+        self.call(f'tasks/{tid}/move', {'status': 'done'})
+        task = Task.objects.get(pk=tid)
+        self.assertEqual(task.result_url, 'https://github.com/url-b')
+        # В истории должны быть оба URL
+        self.assertTrue(
+            TaskEvent.objects.filter(
+                task_id=tid,
+                text__contains="https://github.com/url-a",
+            ).exists()
+        )
 
     def test_reorder_capacity_and_failed_move_are_atomic(self):
         first, second = self.create_task(), self.create_task(title='Вторая')
@@ -120,8 +244,10 @@ class APITests(TestCase):
         self.owner.refresh_from_db()
         self.assertEqual(self.owner.get_full_name(), 'Новое Имя')
         self.client.force_login(self.stranger)
-        self.assertEqual(self.client.get('/api/directory/?q=Новый').json()['projects'][0]['id'], pid)
-        self.assertEqual(self.call(f'projects/{pid}/join', {'role': ROLE}).status_code, 200)
+        self.assertEqual(self.client.get('/api/directory/?q=Новый').json()['projects'], [])
+        self.assertEqual(self.call(f'projects/{pid}/join', {'role': ROLE}).status_code, 403)
+        invitation = Invitation.objects.create(project_id=pid, email=self.stranger.email, created_by=self.owner, expires_at=timezone.now() + timedelta(days=1))
+        self.assertEqual(self.call(f'invitations/{invitation.pk}', {'role': ROLE}).status_code, 200)
         self.assertTrue(Membership.objects.get(project_id=pid, user=self.stranger).is_confirmed)
         self.call(f'projects/{pid}/leave')
         self.assertFalse(Membership.objects.filter(project_id=pid, user=self.stranger).exists())
@@ -782,3 +908,189 @@ class OTPResendCooldownTests(TestCase):
         self.assertEqual(user.otp_expiry, old_expiry)
         self.assertEqual(self.call('resend').status_code, 200)
         self.assertFalse(WorkspaceUser.objects.get(pk=user.pk).is_active)
+
+
+
+
+@override_settings(ROOT_URLCONF="config.urls")
+class ProjectFileMaterialTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.owner = WorkspaceUser.objects.create_user(
+            "file-owner", "file-owner@example.com", "Strong-pass-57!"
+        )
+        cls.member = WorkspaceUser.objects.create_user(
+            "file-member", "file-member@example.com", "Strong-pass-57!"
+        )
+        cls.stranger = WorkspaceUser.objects.create_user(
+            "file-stranger", "file-stranger@example.com", "Strong-pass-57!"
+        )
+        cls.project = Project.objects.create(name="Проект с файлами", owner=cls.owner)
+        Membership.objects.create(
+            project=cls.project,
+            user=cls.member,
+            role="developer",
+            developer_specialization="backend",
+            is_confirmed=True,
+            access_role="member",
+        )
+
+    def setUp(self):
+        self.client.force_login(self.owner)
+
+    @override_settings(PROJECT_FILE_UPLOADS_ENABLED=False)
+    def test_file_endpoints_fail_closed_when_persistent_storage_is_disabled(self):
+        upload = SimpleUploadedFile(
+            "disabled.pdf", b"%PDF-1.7\\nstorage-disabled", content_type="application/pdf"
+        )
+        upload_response = self.client.post(
+            f"/api/projects/{self.project.pk}/materials/files/", {"file": upload}
+        )
+        self.assertEqual(upload_response.status_code, 503)
+        self.assertEqual(upload_response.json()["error"]["code"], "storage_unavailable")
+        self.assertFalse(Material.objects.filter(kind="file").exists())
+
+        material = Material.objects.create(
+            project=self.project,
+            title="Existing file",
+            kind="file",
+            file="project-materials/2026/11/existing.pdf",
+            created_by=self.owner,
+        )
+        download_response = self.client.get(f"/api/materials/{material.pk}/download/")
+        self.assertEqual(download_response.status_code, 503)
+        self.assertEqual(download_response.json()["error"]["code"], "storage_unavailable")
+
+    def test_project_file_upload_download_is_private_and_membership_scoped(self):
+        content = b"%PDF-1.7\nteam-control-test"
+        upload = SimpleUploadedFile("brief.pdf", content, content_type="application/pdf")
+        response = self.client.post(
+            f"/api/projects/{self.project.pk}/materials/files/",
+            {"file": upload, "title": "Бриф", "description": "Требования"},
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        material = Material.objects.get(kind="file")
+        self.assertEqual(material.original_filename, "brief.pdf")
+        self.assertEqual(material.file_size, len(content))
+        self.assertTrue(material.file.storage.exists(material.file.name))
+
+        self.client.force_login(self.member)
+        download = self.client.get(f"/api/materials/{material.pk}/download/")
+        self.assertEqual(download.status_code, 200)
+        self.assertEqual(download["Content-Type"], "application/octet-stream")
+        self.assertIn("attachment", download["Content-Disposition"])
+        self.assertEqual(b"".join(download.streaming_content), content)
+        self.assertEqual(download["X-Content-Type-Options"], "nosniff")
+
+        self.client.force_login(self.stranger)
+        self.assertEqual(self.client.get(f"/api/materials/{material.pk}/download/").status_code, 404)
+        self.client.force_login(self.member)
+        Membership.objects.filter(project=self.project, user=self.member).delete()
+        self.assertEqual(self.client.get(f"/api/materials/{material.pk}/download/").status_code, 404)
+
+    def test_project_file_upload_rejects_wrong_signature_type_and_size(self):
+        invalid = SimpleUploadedFile(
+            "fake.pdf", b"<html>not a pdf</html>", content_type="application/pdf"
+        )
+        response = self.client.post(
+            f"/api/projects/{self.project.pk}/materials/files/",
+            {"file": invalid, "title": "Подмена"},
+        )
+        self.assertEqual(response.status_code, 415)
+        self.assertFalse(Material.objects.filter(kind="file").exists())
+
+        svg = SimpleUploadedFile(
+            "active.svg",
+            b"<svg xmlns='http://www.w3.org/2000/svg'/>",
+            content_type="image/svg+xml",
+        )
+        self.assertEqual(
+            self.client.post(
+                f"/api/projects/{self.project.pk}/materials/files/", {"file": svg}
+            ).status_code,
+            415,
+        )
+        too_large = SimpleUploadedFile(
+            "large.pdf",
+            b"%PDF-" + b"x" * (10 * 1024 * 1024),
+            content_type="application/pdf",
+        )
+        self.assertEqual(
+            self.client.post(
+                f"/api/projects/{self.project.pk}/materials/files/", {"file": too_large}
+            ).status_code,
+            413,
+        )
+        self.assertFalse(Material.objects.filter(kind="file").exists())
+
+    def test_only_project_manager_can_upload_file_material(self):
+        self.client.force_login(self.member)
+        upload = SimpleUploadedFile(
+            "brief.pdf", b"%PDF-1.7\ntest", content_type="application/pdf"
+        )
+        self.assertEqual(
+            self.client.post(
+                f"/api/projects/{self.project.pk}/materials/files/", {"file": upload}
+            ).status_code,
+            403,
+        )
+
+    def test_project_coordinator_can_upload_and_stranger_cannot(self):
+        coordinator = WorkspaceUser.objects.create_user(
+            "file-coordinator", "file-coordinator@example.com", "Strong-pass-57!"
+        )
+        Membership.objects.create(
+            project=self.project,
+            user=coordinator,
+            role="other",
+            custom_role="Координатор",
+            is_confirmed=True,
+            access_role="coordinator",
+        )
+        upload = SimpleUploadedFile(
+            "coordinator.pdf", b"%PDF-1.7\\ncoordinator", content_type="application/pdf"
+        )
+        self.client.force_login(coordinator)
+        response = self.client.post(
+            f"/api/projects/{self.project.pk}/materials/files/", {"file": upload}
+        )
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertEqual(
+            Material.objects.get(kind="file").created_by_id, coordinator.pk
+        )
+
+        self.client.force_login(self.stranger)
+        forbidden_upload = SimpleUploadedFile(
+            "stranger.pdf", b"%PDF-1.7\\nstranger", content_type="application/pdf"
+        )
+        response = self.client.post(
+            f"/api/projects/{self.project.pk}/materials/files/",
+            {"file": forbidden_upload},
+        )
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(Material.objects.filter(kind="file").count(), 1)
+
+    def test_deleting_file_material_removes_private_storage_object(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as media_root:
+            with override_settings(MEDIA_ROOT=media_root):
+                upload = SimpleUploadedFile(
+                    "delete-me.pdf", b"%PDF-1.7\\ndelete", content_type="application/pdf"
+                )
+                response = self.client.post(
+                    f"/api/projects/{self.project.pk}/materials/files/",
+                    {"file": upload},
+                )
+                self.assertEqual(response.status_code, 200, response.content)
+                material = Material.objects.get(kind="file")
+                storage = material.file.storage
+                stored_name = material.file.name
+                self.assertTrue(storage.exists(stored_name))
+
+                # TestCase wraps each test in a transaction; explicitly run on_commit
+                # callbacks to verify the storage object is removed after row deletion.
+                with self.captureOnCommitCallbacks(execute=True):
+                    material.delete()
+                self.assertFalse(storage.exists(stored_name))
+

@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from "react";
-import type { ButtonHTMLAttributes, ReactElement, ReactNode } from "react";
+import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactElement, ReactNode } from "react";
 import type { User } from "@/types/domain";
 import { initials } from "@/lib/format";
 import { Icon } from "./Icon";
@@ -57,33 +58,17 @@ export function Avatar({ user, size = "sm" }: { user?: User; size?: "xs" | "sm" 
     </span>
   );
 }
-function SunMark() {
-  return (
-    <g fill="none" stroke="var(--brand-yellow, #ffb600)" strokeWidth="9" strokeLinecap="round">
-      <path d="M63 30a25 25 0 1 0 0 29" strokeLinecap="butt" />
-      <path d="m7 31 13 5M19 12l10 11M39 4l4 14" strokeWidth="8" />
-    </g>
-  );
-}
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <span className={`logo ${compact ? "compact" : ""}`}>
-      <svg
+      <Image
         className={compact ? "brand-symbol" : "brand-wordmark"}
-        viewBox={compact ? "0 0 80 80" : "0 0 253 80"}
-        fill="currentColor"
-        role="img"
-        aria-label="Сипи"
-      >
-        <SunMark />
-        {!compact && (
-          <g transform="translate(-12 0)">
-            <path d="M84 20h12v33l25-33h12v52h-12V39L96 72H84Z" />
-            <path d="M144 20h49v52h-12V32h-25v40h-12Z" />
-            <path d="M204 20h12v33l25-33h12v52h-12V39l-25 33h-12Z" />
-          </g>
-        )}
-      </svg>
+        src={compact ? "/icons/sipi-192.png" : "/icons/sipi-wordmark.png"}
+        width={compact ? 192 : 600}
+        height={compact ? 192 : 185}
+        alt="Сипи"
+        unoptimized
+      />
     </span>
   );
 }
@@ -128,6 +113,22 @@ export function Modal({
       trigger?.focus({ preventScroll: true });
     };
   }, [focusSelector]);
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    const dialog = ref.current;
+    if (!viewport || !dialog) return;
+    const update = () => {
+      dialog.style.setProperty("--dialog-viewport-height", `${viewport.height}px`);
+      dialog.style.setProperty("--dialog-viewport-top", `${viewport.offsetTop}px`);
+    };
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+    };
+  }, []);
   return (
     <dialog
       ref={ref}
@@ -182,7 +183,42 @@ export function Field({
       )
     : children;
   return (
-    <label className="field">
+    <label
+      className="field"
+      onInvalidCapture={(event) => {
+        const field = event.target;
+        if (!(
+          field instanceof HTMLInputElement ||
+          field instanceof HTMLSelectElement ||
+          field instanceof HTMLTextAreaElement
+        ))
+          return;
+        const validity = field.validity;
+        if (validity.valueMissing) field.setCustomValidity("Заполни это поле.");
+        else if (validity.typeMismatch)
+          field.setCustomValidity(
+            field instanceof HTMLInputElement && field.type === "email"
+              ? "Введи почту в формате name@example.com."
+              : "Введи полный адрес ссылки, начиная с https://.",
+          );
+        else if (validity.tooShort && "minLength" in field)
+          field.setCustomValidity(`Нужно не менее ${field.minLength} символов.`);
+        else if (validity.patternMismatch)
+          field.setCustomValidity(
+            "Проверь формат: значение должно соответствовать подсказке к полю.",
+          );
+        else if (validity.badInput) field.setCustomValidity("Проверь введённое значение.");
+      }}
+      onInputCapture={(event) => {
+        const field = event.target;
+        if (
+          field instanceof HTMLInputElement ||
+          field instanceof HTMLSelectElement ||
+          field instanceof HTMLTextAreaElement
+        )
+          field.setCustomValidity("");
+      }}
+    >
       <span className="field-label">
         <span id={labelId}>{label}</span>
         {required && (
@@ -201,11 +237,39 @@ export function Field({
     </label>
   );
 }
+export function PasswordInput(props: InputHTMLAttributes<HTMLInputElement>) {
+  const [visible, setVisible] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <span className="password-control">
+      <input {...props} ref={input} type={visible ? "text" : "password"} />
+      <button
+        type="button"
+        className="password-toggle"
+        aria-label={visible ? "Скрыть пароль" : "Показать пароль"}
+        aria-pressed={visible}
+        onMouseDown={(event) => event.preventDefault()}
+        onClick={() => {
+          const start = input.current?.selectionStart ?? null;
+          const end = input.current?.selectionEnd ?? null;
+          setVisible(!visible);
+          requestAnimationFrame(() => {
+            input.current?.focus();
+            if (start !== null && end !== null) input.current?.setSelectionRange(start, end);
+          });
+        }}
+      >
+        {visible ? "Скрыть" : "Показать"}
+      </button>
+    </span>
+  );
+}
+
 export function FormError({ error }: { error: string }) {
   return error ? (
     <div className="form-error" role="alert">
       <Icon name="alert" size={17} />
-      {error}
+      <span>{error}</span>
     </div>
   ) : null;
 }
@@ -234,11 +298,13 @@ export function EmptyState({
 export function LoadingState() {
   return (
     <div className="page-loading" role="status">
-      <Logo compact />
-      <p>Загрузка…</p>
-      <span className="loading-track">
-        <i />
-      </span>
+      <div className="edition-loading">
+        <Logo />
+        <span className="loading-track" aria-hidden="true">
+          <i />
+        </span>
+        <p>Загрузка страницы…</p>
+      </div>
     </div>
   );
 }
@@ -270,6 +336,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel = "Удалить",
+  cancelLabel = "Отмена",
   onConfirm,
   onClose,
   challenge,
@@ -279,6 +346,7 @@ export function ConfirmDialog({
   title: string;
   description: string;
   confirmLabel?: string;
+  cancelLabel?: string;
   onConfirm: () => Promise<unknown>;
   onClose: () => void;
   challenge?: string;
@@ -290,6 +358,7 @@ export function ConfirmDialog({
   return (
     <Modal title={title} description={description} onClose={onClose} busy={action.busy}>
       <form
+        className={hideIcon && !challenge && !children ? "confirm-compact" : undefined}
         onSubmit={(e) => {
           e.preventDefault();
           if (!challenge || confirmation === challenge) void action.run(onConfirm, onClose);
@@ -314,7 +383,7 @@ export function ConfirmDialog({
         <FormError error={action.error} />
         <div className="form-actions">
           <Button type="button" variant="secondary" onClick={onClose} disabled={action.busy}>
-            Отмена
+            {cancelLabel}
           </Button>
           <Button
             variant="danger"

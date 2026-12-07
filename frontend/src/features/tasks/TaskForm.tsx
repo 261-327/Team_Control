@@ -118,7 +118,15 @@ export function TaskForm({
               />
             </Field>
             <div className="form-grid">
-              <Field label="Проект" required>
+              <Field
+                label="Проект"
+                hint={
+                  task
+                    ? "Задача остаётся в своём проекте. Перенос между проектами недоступен."
+                    : undefined
+                }
+                required
+              >
                 <select
                   value={form.projectId}
                   disabled={!!task}
@@ -180,7 +188,7 @@ export function TaskForm({
               </p>
             )}
             {!task && (
-              <p className="form-note">
+              <p className="form-note task-stage-note">
                 <Icon name="circle" size={15} /> Новая задача появится в колонке «К выполнению»
               </p>
             )}
@@ -204,8 +212,10 @@ export function TaskForm({
       </Modal>
       {discard && (
         <ConfirmDialog
+          hideIcon
+          cancelLabel="Продолжить редактирование"
           title="Закрыть без сохранения?"
-          description="В задаче есть изменения. Можно вернуться к форме и продолжить работу."
+          description="Если закрыть форму, внесённые изменения будут потеряны."
           confirmLabel="Не сохранять"
           onClose={() => setDiscard(false)}
           onConfirm={async () => onClose()}

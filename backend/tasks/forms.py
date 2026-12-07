@@ -55,6 +55,9 @@ class WorkspaceUserCreationForm(UserCreationForm):
 
 
 class MembershipRoleForm(forms.ModelForm):
+    developer_specialization = forms.CharField(
+        max_length=100, strip=True, required=False,
+    )
     class Meta:
         model = Membership
         fields = ("role", "developer_specialization", "custom_role")

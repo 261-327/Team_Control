@@ -28,12 +28,14 @@ export type Project = {
   columns: { id: Status; name: string; limit: number }[];
 };
 export type Task = {
+  unreadCommentCount?: number;
   position?: number;
   id: string;
   projectId: string;
   title: string;
   description: string;
   assigneeId: string;
+  assigneeIds?: string[];
   deadlineAt: string;
   status: Status;
   tag: string;
@@ -51,6 +53,14 @@ export type TaskEvent = {
   createdAt: string;
 };
 export type Comment = {
+  editedAt?: string;
+  attachments?: {
+    id: string;
+    fileName: string;
+    fileSize: number;
+    contentType: string;
+    downloadUrl: string;
+  }[];
   id: string;
   taskId: string;
   userId: string;
@@ -63,6 +73,11 @@ export type Material = {
   title: string;
   description: string;
   url: string;
+  kind?: "link" | "file";
+  taskId?: string;
+  fileName?: string;
+  fileSize?: number;
+  contentType?: string;
   createdBy: string;
   createdAt: string;
 };
@@ -105,6 +120,7 @@ export type AssistantMode = "chat" | "tasks" | "logo";
 export type AssistantDraft = Omit<TaskInput, "projectId">;
 export type AssistantReply = {
   text: string;
+  readOnly?: boolean;
   created?: {
     kind: "create_project" | "create_tasks";
     projectId: string;
@@ -117,7 +133,15 @@ export type AssistantReply = {
   sources?: { title: string; href: string }[];
   imageUrl?: string;
 };
+export type AssistantAttachment = {
+  id: string;
+  fileName: string;
+  fileSize: number;
+  contentType: string;
+  url: string;
+};
 export type AssistantTurn = {
+  attachments?: AssistantAttachment[];
   id: string;
   message: string;
   mode: AssistantMode;
@@ -128,15 +152,54 @@ export type AssistantTurn = {
   confirmedAt: string;
 };
 export type AssistantHistory = {
+  pendingAttachments?: AssistantAttachment[];
   turns: AssistantTurn[];
-  capabilities: { model: string; chatReady: boolean; imagesReady: boolean; local: boolean };
+  capabilities: {
+    model: string;
+    chatReady: boolean;
+    imagesReady: boolean;
+    local: boolean;
+    attachmentsReady?: boolean;
+    visionReady?: boolean;
+  };
 };
 
 export type NotificationItem = {
   id: string;
-  kind: "colleague" | "project" | "legacy_project";
+  kind: "colleague" | "project" | "legacy_project" | "comment" | "task_transfer";
+  taskId?: string;
   title: string;
   description: string;
   createdAt: string;
   projectId?: string;
+};
+
+export interface MeetingRecording {
+  id: string;
+  title: string;
+  status: "queued" | "running" | "ready" | "failed";
+  createdAt: string;
+  error: string;
+  canEdit: boolean;
+  revision: number;
+  duration: number;
+  transcript?: string;
+  segments?: { start: number; end: number; text: string }[];
+}
+export interface MeetingRecordings {
+  ready: boolean;
+  dailyLimit?: number | null;
+  maxBytes: number;
+  maxSeconds: number;
+  recordings: MeetingRecording[];
+}
+
+export type TaskTransferRequest = {
+  id: string;
+  requesterId: string;
+  requesterName: string;
+  recipientId: string;
+  recipientName: string;
+  status: string;
+  expiresAt: string;
 };

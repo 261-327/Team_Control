@@ -33,13 +33,13 @@ test("project creation, column settings, materials, profile and safe cancellatio
   const projectUrl = page.url();
   await page.getByRole("link", { name: "Настройки", exact: true }).click();
   await page.getByRole("button", { name: "Изменить колонку «К выполнению»", exact: true }).click();
-  const column = page.getByRole("dialog", { name: "Настройки колонки" });
+  const column = page.getByRole("dialog", { name: "Настройки этапа" });
   await column.getByLabel("Название", { exact: false }).fill("Запланировано");
   await column.getByLabel("Лимит задач").fill("7");
   await column.getByRole("button", { name: "Сохранить", exact: true }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("link", { name: /Материалы/ }).click();
-  await page.getByRole("button", { name: "Добавить материал", exact: true }).click();
+  await page.getByRole("button", { name: "Добавить ссылку", exact: true }).click();
   const material = page.getByRole("dialog", { name: "Новый материал" });
   await material.getByLabel("Название", { exact: false }).fill("Требования к защите");
   await material.getByLabel("Ссылка", { exact: false }).fill("https://example.com/requirements");

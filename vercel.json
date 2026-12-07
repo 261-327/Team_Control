@@ -10,7 +10,8 @@
       "buildCommand": "python vercel_build.py",
       "functions": {
         "config/wsgi.py": {
-          "maxDuration": 300
+          "maxDuration": 300,
+          "includeFiles": "{.speech-model/**,.speech-packages/**}"
         }
       }
     },

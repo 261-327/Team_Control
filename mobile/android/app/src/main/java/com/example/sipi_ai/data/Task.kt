@@ -52,6 +52,8 @@ data class Task(
     val attachmentName: String? = null,
     val comments: List<Comment> = emptyList(),
     val history: List<HistoryEntry> = emptyList(),
+    val assigneeIds: List<Long>? = null,
+    val wireStatus: String? = null,
 )
 
 fun TaskStatus.historyName(): String = when (this) {

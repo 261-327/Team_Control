@@ -33,10 +33,6 @@ test.describe("local AI with real models and Django", () => {
         (t: { assigneeId: string; deadlineAt: string }) => !t.assigneeId && !t.deadlineAt,
       ),
     ).toBe(true);
-    // A finished tool publishes the snapshot immediately, including the sidebar link.
-    await expect(
-      page.locator(".project-nav").getByRole("link", { name: "Книгообмен", exact: true }),
-    ).toHaveCount(1);
     await message.fill("Добавь ещё 2 задачи: тестирование обмена и подготовка презентации.");
     await chat.getByRole("button", { name: "Отправить сообщение", exact: true }).click();
     await expect(chat.getByText("Задачи на доске", { exact: true })).toBeVisible({
@@ -51,7 +47,14 @@ test.describe("local AI with real models and Django", () => {
     await page.reload();
     const final = await bootstrap(page);
     expect(final.tasks).toHaveLength(after.tasks.length);
-    await page.goto(`/projects/${project.id}`);
+    await page.goto("/profile");
+    await page.getByText("Дополнительно", { exact: true }).click();
+    await page.getByLabel("Кнопка меню").selectOption("shown");
+    await page.getByRole("button", { name: "Открыть меню" }).click();
+    await page
+      .locator(".project-nav")
+      .getByRole("link", { name: "Книгообмен", exact: true })
+      .click();
     await expect(page.locator(".task-card")).toHaveCount(5);
     await page.screenshot({
       animations: "disabled",

@@ -14,9 +14,13 @@ export function RoleFields({
   value: RoleInput;
   onChange: (value: RoleInput) => void;
 }) {
+  const standardDirections = ["frontend", "backend", "ios", "android"];
+  const [customDirection, setCustomDirection] = useState(
+    Boolean(value.specialization && !standardDirections.includes(value.specialization)),
+  );
   return (
     <>
-      <Field label="Твоя роль в команде" required>
+      <Field label="Роль в команде" required>
         <select
           value={
             value.profession === "developer" && ["ios", "android"].includes(value.specialization)
@@ -24,6 +28,7 @@ export function RoleFields({
               : value.profession
           }
           onChange={(e) => {
+            setCustomDirection(false);
             const [profession, specialization] = e.target.value.split(":");
             onChange({
               profession: profession as Profession,
@@ -42,19 +47,40 @@ export function RoleFields({
         </select>
       </Field>
       {value.profession === "developer" && (
-        <Field label="Направление разработки" required>
-          <select
-            value={value.specialization}
-            onChange={(e) => onChange({ ...value, specialization: e.target.value })}
-            required
-          >
-            <option value="">Выбери направление</option>
-            <option value="frontend">Фронтенд</option>
-            <option value="backend">Бэкенд</option>
-            <option value="ios">Мобильная разработка · iOS</option>
-            <option value="android">Мобильная разработка · Android</option>
-          </select>
-        </Field>
+        <>
+          <Field label="Направление разработки" required>
+            <select
+              value={customDirection ? "__custom__" : value.specialization}
+              onChange={(e) => {
+                const custom = e.target.value === "__custom__";
+                setCustomDirection(custom);
+                onChange({ ...value, specialization: custom ? "" : e.target.value });
+              }}
+              required
+            >
+              <option value="" disabled>
+                Выбери направление
+              </option>
+              <option value="frontend">Фронтенд</option>
+              <option value="backend">Бэкенд</option>
+              <option value="ios">Мобильная разработка · iOS</option>
+              <option value="android">Мобильная разработка · Android</option>
+              <option value="__custom__">Своё направление</option>
+            </select>
+          </Field>
+          {customDirection && (
+            <Field label="Своё направление разработки" required>
+              <input
+                value={value.specialization}
+                onChange={(e) => onChange({ ...value, specialization: e.target.value })}
+                placeholder="Например, разработка игр"
+                maxLength={100}
+                pattern={".*\\S.*"}
+                required
+              />
+            </Field>
+          )}
+        </>
       )}
       {value.profession === "other" && (
         <Field label="Своя роль" required>
@@ -76,10 +102,18 @@ export const initialRole: RoleInput = {
   customRole: "",
 };
 
-export function RoleEditor({ projectId, onClose }: { projectId: string; onClose: () => void }) {
+export function RoleEditor({
+  projectId,
+  userId,
+  onClose,
+}: {
+  projectId: string;
+  userId?: string;
+  onClose: () => void;
+}) {
   const data = useReadyData();
   const membership = data.memberships.find(
-    (m) => m.projectId === projectId && m.userId === data.sessionId,
+    (m) => m.projectId === projectId && m.userId === (userId || data.sessionId),
   )!;
   const [role, setRole] = useState<RoleInput>({
     profession: membership?.profession ?? initialRole.profession,
@@ -90,13 +124,20 @@ export function RoleEditor({ projectId, onClose }: { projectId: string; onClose:
   const ui = useUi();
   if (!membership)
     return (
-      <Modal title="Моя роль в проекте" onClose={onClose}>
-        <p role="alert">Ты больше не участвуешь в этом проекте.</p>
+      <Modal
+        title={
+          userId && userId !== data.sessionId ? "Роль участника в проекте" : "Моя роль в проекте"
+        }
+        onClose={onClose}
+      >
+        <p role="alert">Участник больше недоступен в этом проекте.</p>
       </Modal>
     );
   return (
     <Modal
-      title="Моя роль в проекте"
+      title={
+        userId && userId !== data.sessionId ? "Роль участника в проекте" : "Моя роль в проекте"
+      }
       description={data.projects.find((p) => p.id === projectId)?.name}
       onClose={onClose}
       busy={action.busy}
@@ -105,7 +146,10 @@ export function RoleEditor({ projectId, onClose }: { projectId: string; onClose:
         onSubmit={(e) => {
           e.preventDefault();
           void action.run(
-            () => client.updateMyRole(projectId, role),
+            () =>
+              userId && userId !== data.sessionId
+                ? client.updateMemberRole(projectId, userId, role)
+                : client.updateMyRole(projectId, role),
             () => {
               ui.notify("Роль обновлена");
               onClose();

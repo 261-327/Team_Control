@@ -6,7 +6,7 @@ import { useState } from "react";
 import { useReadyData } from "@/providers/DataProvider";
 import { useUi } from "@/providers/UiContext";
 import { client } from "@/services/client";
-import { Button, EmptyState, FormError, Modal, useAction } from "@/components/ui";
+import { Button, EmptyState, FormError, useAction } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
 import { initialRole, RoleFields } from "./ProjectViews";
 import type { Project } from "@/types/domain";
@@ -18,127 +18,81 @@ export function ProjectSearchView() {
   const [results, setResults] = useState<
     Pick<Project, "id" | "name" | "description" | "color" | "symbol">[]
   >([]);
-  const [selected, setSelected] = useState("");
-  const [role, setRole] = useState(initialRole);
   const action = useAction();
-  const joinAction = useAction();
-  const ui = useUi();
-  const router = useRouter();
   return (
     <>
       <Link className="back-link" href="/projects">
         <Icon name="back" size={16} />
         Мои проекты
       </Link>
-      <div className="page-heading">
-        <div>
-          <h1>
-            Поиск проектов<span className="heading-dot">.</span>
-          </h1>
-          <p>Найди проект по названию и выбери свою роль в нём.</p>
-        </div>
-      </div>
-      <form
-        className="directory-search panel"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void action.run(
-            () => client.directory(query),
-            (result) => {
-              setResults(result);
-              setSearched(true);
-            },
-          );
-        }}
-      >
-        <div className="search-field">
-          <Icon name="search" />
-          <input
-            autoFocus
-            aria-label="Название проекта"
-            placeholder="Например, робототехника…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            maxLength={255}
-          />
-        </div>
-        <Button loading={action.busy} disabled={!query.trim()}>
-          Найти проект
-          <Icon name="arrow" size={16} />
-        </Button>
-      </form>
-      <FormError error={action.error} />
-      <div className="directory-results">
-        {results.map((p) => (
-          <article className="panel directory-card" key={p.id}>
-            <span className={`project-icon large ${p.color}`}>
-              <Icon name={p.symbol} size={28} />
-            </span>
+      <div className="directory-edition">
+        <section className="directory-lead">
+          <div className="page-heading">
             <div>
-              <h2>{p.name}</h2>
-              <p>{p.description}</p>
+              <h1>Поиск проектов</h1>
+              <p>Для вступления в новую команду нужно приглашение руководителя.</p>
             </div>
-            <Button variant="secondary" onClick={() => setSelected(p.id)}>
-              Присоединиться
-              <Icon name="arrow" size={15} />
-            </Button>
-          </article>
-        ))}
-      </div>
-      {searched && !results.length ? (
-        <EmptyState
-          icon="search"
-          title="Пока нет совпадений"
-          description="Попробуй другое название. Проекты, в которых ты уже участвуешь, находятся в «Моих проектах»."
-        />
-      ) : (
-        !searched && (
-          <EmptyState
-            icon="compass"
-            title="Найди проект по названию"
-            description="Введи название проекта, к которому хочешь присоединиться."
-          />
-        )
-      )}
-      {selected && (
-        <Modal
-          title="Присоединиться к проекту"
-          description={results.find((p) => p.id === selected)?.name}
-          onClose={() => setSelected("")}
-          busy={joinAction.busy}
-        >
+          </div>
           <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void joinAction.run(
-                () => client.joinProject(selected, role),
-                () => {
-                  ui.notify("Ты присоединился к проекту");
-                  router.push(`/projects/${selected}`);
+            className="directory-search panel"
+            onSubmit={(event) => {
+              event.preventDefault();
+              void action.run(
+                () => client.directory(query),
+                (rows) => {
+                  setResults(rows);
+                  setSearched(true);
                 },
               );
             }}
           >
-            <RoleFields value={role} onChange={setRole} />
-            <p className="form-note">После вступления ты появишься в списке участников проекта.</p>
-            <FormError error={joinAction.error} />
-            <div className="form-actions">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => setSelected("")}
-                disabled={joinAction.busy}
-              >
-                Отмена
-              </Button>
-              <Button loading={joinAction.busy}>Присоединиться</Button>
+            <div className="search-field">
+              <Icon name="search" />
+              <input
+                aria-label="Название проекта"
+                placeholder="Название проекта"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                maxLength={255}
+              />
             </div>
+            <Button loading={action.busy} disabled={!query.trim()}>
+              Найти проект
+              <Icon name="arrow" size={16} />
+            </Button>
           </form>
-        </Modal>
-      )}
+          <FormError error={action.error} />
+        </section>
+        <section className="directory-matches" aria-label="Результаты поиска">
+          <div className="directory-results">
+            {results.map((project) => (
+              <article className="panel directory-card" key={project.id}>
+                <span className={`project-icon large ${project.color}`}>
+                  <Icon name={project.symbol} size={28} />
+                </span>
+                <div>
+                  <h2>{project.name}</h2>
+                  <p>{project.description}</p>
+                </div>
+                <Link className="btn btn-secondary" href={`/projects/${project.id}`}>
+                  Открыть проект
+                </Link>
+              </article>
+            ))}
+          </div>
+          {!results.length && (
+            <EmptyState
+              icon="search"
+              title={searched ? "Пока нет совпадений" : "Поиск в своих проектах"}
+              description="Приглашения в новые проекты находятся в уведомлениях. Можно также открыть ссылку от руководителя."
+            />
+          )}
+        </section>
+      </div>
     </>
   );
 }
+
 export function InvitationView() {
   const { inviteId } = useParams<{ inviteId: string }>();
   const data = useReadyData();
@@ -172,17 +126,14 @@ export function InvitationView() {
     );
   return (
     <div className="invitation-page panel">
-      <span className="invitation-art">
-        <Icon name="users" size={40} />
-        <span>✦</span>
-      </span>
-      <span className="eyebrow">ПРИГЛАШЕНИЕ</span>
-      <h1>{invitation.status === "accepted" ? "Приглашение принято" : "Приглашение в проект"}</h1>
-      <h2>{invitation.projectName}</h2>
-      <p className="muted">
-        Приглашает {data.users.find((u) => u.id === invitation.createdBy)?.name}.<br />
-        Для {invitation.email} · до {dateLabel(invitation.expiresAt)}
-      </p>
+      <header className="invitation-lead">
+        <h1>{invitation.status === "accepted" ? "Приглашение принято" : "Приглашение в проект"}</h1>
+        <h2>{invitation.projectName}</h2>
+        <p className="muted">
+          Приглашает {data.users.find((u) => u.id === invitation.createdBy)?.name}.<br />
+          Для {invitation.email} · до {dateLabel(invitation.expiresAt)}
+        </p>
+      </header>
       {invitation.status === "accepted" ? (
         <Link href={`/projects/${invitation.projectId}`} className="btn btn-primary">
           Открыть проект

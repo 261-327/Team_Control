@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { useReadyData } from "@/providers/DataProvider";
 import { useUi } from "@/providers/UiContext";
@@ -21,6 +21,9 @@ import {
 } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
 import { dateLabel } from "@/lib/format";
+import { FILE_ACCEPT, fileError, formatFileSize } from "@/lib/attachments";
+import { TaskClaimActions } from "./TaskClaimActions";
+import { TaskAttachments } from "./TaskAttachments";
 import { Deadline, StatusBadge } from "./TaskViews";
 
 export function TaskDetailView() {
@@ -29,11 +32,20 @@ export function TaskDetailView() {
   const ui = useUi();
   const router = useRouter();
   const [tab, setTab] = useState("comments");
+  const [commentFile, setCommentFile] = useState<File | null>(null);
+  const [commentFileError, setCommentFileError] = useState("");
+  const commentRequestId = useRef("");
   const [comment, setComment] = useState("");
   const [submittedComments, setSubmittedComments] = useState(0);
   const [result, setResult] = useState<string | null>(null);
   const [returnOpen, setReturnOpen] = useState(false);
   const [reason, setReason] = useState("");
+  const [editingComment, setEditingComment] = useState<{ id: string; original: string } | null>(
+    null,
+  );
+  const [editText, setEditText] = useState("");
+  const editAction = useAction();
+  const [deletingComment, setDeletingComment] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const action = useAction();
   const commentsAction = useAction();
@@ -69,7 +81,7 @@ export function TaskDetailView() {
           <h1>{task.title}</h1>
           <div className="task-title-meta">
             <StatusBadge status={task.status} projectId={projectId} />
-            <span className="tag">{task.tag}</span>
+            {task.tag && <span className="tag">{task.tag}</span>}
             <span>Создана {dateLabel(task.createdAt)}</span>
           </div>
         </div>
@@ -83,12 +95,9 @@ export function TaskDetailView() {
           </div>
         )}
       </div>
+      <TaskClaimActions task={task} />
       <div className="task-detail-grid">
         <div>
-          <section className="panel detail-description">
-            <h2>О задаче</h2>
-            <p className="pre-wrap">{task.description || "Описание пока не добавлено."}</p>
-          </section>
           {(transitions.length > 0 ||
             task.resultUrl ||
             task.submittedAt ||
@@ -104,7 +113,7 @@ export function TaskDetailView() {
                 </h2>
                 <Icon name={task.status === "done" ? "checkCircle" : "flag"} size={20} />
               </div>
-              {task.resultUrl && (
+              {task.resultUrl && ["in_review", "done"].includes(task.status) && (
                 <a
                   className="result-link"
                   href={task.resultUrl}
@@ -134,7 +143,10 @@ export function TaskDetailView() {
                     e.preventDefault();
                     void action.run(
                       () => client.transitionTask(task.id, "in_review", result ?? task.resultUrl),
-                      () => ui.notify("Результат отправлен на проверку"),
+                      () => {
+                        setResult(null);
+                        ui.notify("Результат отправлен на проверку");
+                      },
                     );
                   }}
                 >
@@ -161,9 +173,6 @@ export function TaskDetailView() {
               )}
               {transitions.includes("in_progress") && task.status === "todo" && (
                 <>
-                  <p className="muted">
-                    Возьми задачу в работу, чтобы команда видела твой прогресс.
-                  </p>
                   <FormError error={action.error} />
                   <Button
                     loading={action.busy}
@@ -210,6 +219,14 @@ export function TaskDetailView() {
               )}
             </section>
           )}
+          <section className="panel detail-description">
+            <h2>О задаче</h2>
+            <TaskDescription
+              key={task.id}
+              text={task.description || "Описание пока не добавлено."}
+            />
+          </section>
+          <TaskAttachments projectId={projectId} taskId={taskId} />
           <section className="panel discussion-panel">
             <div className="tabs">
               <button
@@ -229,6 +246,7 @@ export function TaskDetailView() {
               <>
                 <DiscussionList
                   key={task.id}
+                  taskId={task.id}
                   lastCommentId={comments.at(-1)?.id}
                   submittedComments={submittedComments}
                 >
@@ -244,6 +262,39 @@ export function TaskDetailView() {
                               <time>{dateLabel(c.createdAt, true)} МСК</time>
                             </header>
                             <p className="pre-wrap">{c.text}</p>
+                            {c.editedAt && (
+                              <small className="muted">
+                                Изменено · {dateLabel(c.editedAt, true)} МСК
+                              </small>
+                            )}
+                            {c.userId === data.sessionId && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => {
+                                  setEditingComment({ id: c.id, original: c.text });
+                                  setEditText(c.text);
+                                }}
+                              >
+                                Редактировать комментарий
+                              </Button>
+                            )}
+                            {c.userId === data.sessionId && (
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                onClick={() => setDeletingComment(c.id)}
+                              >
+                                Удалить комментарий
+                              </Button>
+                            )}
+
+                            {c.attachments?.map((file) => (
+                              <a key={file.id} href={file.downloadUrl}>
+                                <Icon name="paperclip" size={16} /> {file.fileName} ·{" "}
+                                {formatFileSize(file.fileSize)}
+                              </a>
+                            ))}
                           </div>
                         </article>
                       );
@@ -251,11 +302,7 @@ export function TaskDetailView() {
                   ) : (
                     <div className="discussion-empty">
                       <Icon name="message" size={25} />
-                      <p>
-                        Комментариев пока нет.
-                        <br />
-                        Напиши вопрос или расскажи о ходе работы.
-                      </p>
+                      <p>Комментариев пока нет.</p>
                     </div>
                   )}
                 </DiscussionList>
@@ -264,9 +311,22 @@ export function TaskDetailView() {
                   onSubmit={(e) => {
                     e.preventDefault();
                     void commentsAction.run(
-                      () => client.addComment(task.id, comment),
+                      () => {
+                        if (!commentRequestId.current)
+                          commentRequestId.current = crypto.randomUUID();
+                        return commentFile
+                          ? client.addCommentFile(
+                              task.id,
+                              comment,
+                              commentFile,
+                              commentRequestId.current,
+                            )
+                          : client.addComment(task.id, comment);
+                      },
                       () => {
                         setComment("");
+                        setCommentFile(null);
+                        commentRequestId.current = "";
                         setSubmittedComments((count) => count + 1);
                         ui.notify("Комментарий добавлен");
                       },
@@ -282,8 +342,77 @@ export function TaskDetailView() {
                     rows={3}
                     maxLength={2000}
                     value={comment}
-                    onChange={(e) => setComment(e.target.value)}
+                    onChange={(e) => {
+                      setComment(e.target.value);
+                      commentRequestId.current = "";
+                    }}
+                    disabled={commentsAction.busy}
                   />
+                  <label>
+                    Прикрепить файл к комментарию (до 3 МБ)
+                    <input
+                      type="file"
+                      accept={FILE_ACCEPT}
+                      disabled={commentsAction.busy}
+                      onChange={(event) => {
+                        const file = event.target.files?.[0];
+                        event.target.value = "";
+                        if (!file) return;
+                        const error = fileError(file);
+                        setCommentFileError(error);
+                        if (!error) {
+                          setCommentFile(file);
+                          commentRequestId.current = "";
+                        }
+                      }}
+                    />
+                  </label>
+                  {commentFileError && <p role="alert">{commentFileError}</p>}
+                  {commentFile && (
+                    <div>
+                      <span>
+                        {commentFile.name} · {formatFileSize(commentFile.size)}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={() => {
+                          const url = URL.createObjectURL(
+                            new Blob([commentFile], {
+                              type:
+                                (
+                                  {
+                                    png: "image/png",
+                                    jpg: "image/jpeg",
+                                    jpeg: "image/jpeg",
+                                    pdf: "application/pdf",
+                                    txt: "text/plain",
+                                    md: "text/plain",
+                                    csv: "text/plain",
+                                  } as Record<string, string>
+                                )[commentFile.name.split(".").pop()?.toLowerCase() || ""] ||
+                                "application/octet-stream",
+                            }),
+                          );
+                          window.open(url, "_blank", "noopener,noreferrer");
+                          setTimeout(() => URL.revokeObjectURL(url), 60000);
+                        }}
+                      >
+                        Просмотреть вложение
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        disabled={commentsAction.busy}
+                        onClick={() => {
+                          setCommentFile(null);
+                          commentRequestId.current = "";
+                        }}
+                      >
+                        Убрать вложение
+                      </Button>
+                    </div>
+                  )}
                   <div>
                     <span>{comment.length}/2000 · МСК</span>
                     <Button loading={commentsAction.busy} disabled={!comment.trim()}>
@@ -322,7 +451,7 @@ export function TaskDetailView() {
                 <dt>Исполнитель</dt>
                 <dd>
                   <Avatar user={assignee} size="xs" />
-                  {assignee?.name || "Нужно назначить"}
+                  <span>{assignee?.name || "Нужно назначить"}</span>
                 </dd>
               </div>
               <div>
@@ -337,7 +466,7 @@ export function TaskDetailView() {
                 <dd>
                   <Link href={`/projects/${projectId}`}>
                     <span className={`project-dot ${project.color}`} />
-                    {project.name}
+                    <span>{project.name}</span>
                   </Link>
                 </dd>
               </div>
@@ -345,15 +474,17 @@ export function TaskDetailView() {
                 <dt>Автор</dt>
                 <dd>
                   <Avatar user={creator} size="xs" />
-                  {creator?.name || "Бывший участник"}
+                  <span>{creator?.name || "Бывший участник"}</span>
                 </dd>
               </div>
-              <div>
-                <dt>Направление</dt>
-                <dd>
-                  <span className="tag">{task.tag}</span>
-                </dd>
-              </div>
+              {task.tag && (
+                <div>
+                  <dt>Направление</dt>
+                  <dd>
+                    <span className="tag">{task.tag}</span>
+                  </dd>
+                </div>
+              )}
             </dl>
           </section>
           <button
@@ -364,7 +495,6 @@ export function TaskDetailView() {
               <Icon name="sparkles" size={23} />
             </span>
             <strong>Помощник по задаче</strong>
-            <p>Помощник предложит список действий.</p>
             <span className="text-link">
               Спросить Сипи AI
               <Icon name="arrow" size={15} />
@@ -420,6 +550,66 @@ export function TaskDetailView() {
           </form>
         </Modal>
       )}
+      {editingComment && (
+        <Modal
+          title="Редактировать комментарий"
+          onClose={() => setEditingComment(null)}
+          busy={editAction.busy}
+        >
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              void editAction.run(async () => {
+                await client.editComment(
+                  task.id,
+                  editingComment.id,
+                  editText,
+                  editingComment.original,
+                );
+                setEditingComment(null);
+                ui.notify("Комментарий изменён");
+              });
+            }}
+          >
+            <Field label="Текст комментария" required>
+              <textarea
+                value={editText}
+                onChange={(event) => setEditText(event.target.value)}
+                maxLength={2000}
+                required
+                disabled={editAction.busy}
+              />
+            </Field>
+            <p className="muted">Прикреплённый файл сохранится.</p>
+            <FormError error={editAction.error} />
+            <div className="form-actions">
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={editAction.busy}
+                onClick={() => setEditingComment(null)}
+              >
+                Отмена
+              </Button>
+              <Button loading={editAction.busy} disabled={!editText.trim()}>
+                Сохранить комментарий
+              </Button>
+            </div>
+          </form>
+        </Modal>
+      )}
+      {deletingComment && (
+        <ConfirmDialog
+          title="Удалить свой комментарий?"
+          description="Комментарий и связанные уведомления будут удалены. Восстановить его нельзя."
+          onClose={() => setDeletingComment(null)}
+          onConfirm={async () => {
+            await client.deleteComment(task.id, deletingComment);
+            setDeletingComment(null);
+            ui.notify("Комментарий удалён");
+          }}
+        />
+      )}
       {deleting && (
         <ConfirmDialog
           title="Удалить задачу?"
@@ -438,16 +628,42 @@ export function TaskDetailView() {
 
 function DiscussionList({
   children,
+  taskId,
   lastCommentId,
   submittedComments,
 }: {
   children: ReactNode;
+  taskId: string;
   lastCommentId?: string;
   submittedComments: number;
 }) {
   const list = useRef<HTMLDivElement>(null);
+  const readMarker = useRef<HTMLDivElement>(null);
   const followLatest = useRef(true);
   const lastSubmission = useRef(submittedComments);
+  const lastRead = useRef("");
+  const markRead = useCallback(() => {
+    if (
+      !lastCommentId ||
+      lastRead.current === lastCommentId ||
+      document.visibilityState !== "visible" ||
+      !followLatest.current
+    )
+      return;
+    const marker = readMarker.current?.getBoundingClientRect();
+    const region = list.current?.getBoundingClientRect();
+    if (
+      !marker ||
+      !region ||
+      marker.top < Math.max(0, region.top) ||
+      marker.bottom > Math.min(window.innerHeight, region.bottom)
+    )
+      return;
+    lastRead.current = lastCommentId;
+    void client.readComments(taskId, lastCommentId).catch(() => {
+      lastRead.current = "";
+    });
+  }, [lastCommentId, taskId]);
   useEffect(() => {
     const node = list.current;
     const ownMessage = lastSubmission.current !== submittedComments;
@@ -458,6 +674,16 @@ function DiscussionList({
       followLatest.current = true;
     }
   }, [lastCommentId, submittedComments]);
+  useEffect(() => {
+    const observer = new IntersectionObserver(markRead, { threshold: 1 });
+    if (readMarker.current) observer.observe(readMarker.current);
+    markRead();
+    document.addEventListener("visibilitychange", markRead);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("visibilitychange", markRead);
+    };
+  }, [markRead]);
   return (
     <div
       className="comments-list"
@@ -468,9 +694,49 @@ function DiscussionList({
       onScroll={(event) => {
         const node = event.currentTarget;
         followLatest.current = node.scrollHeight - node.scrollTop - node.clientHeight < 48;
+        markRead();
       }}
     >
       {children}
+      <div ref={readMarker} className="comments-read-marker" aria-hidden="true" />
+    </div>
+  );
+}
+
+function TaskDescription({ text }: { text: string }) {
+  const descriptionId = useId();
+  const paragraph = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [overflows, setOverflows] = useState(false);
+  useEffect(() => {
+    const node = paragraph.current;
+    if (!node) return;
+    const measure = () => setOverflows(node.scrollHeight > 192);
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    measure();
+    return () => observer.disconnect();
+  }, [text]);
+  return (
+    <div className="task-description-content">
+      <p
+        id={descriptionId}
+        ref={paragraph}
+        className={`pre-wrap task-description-text ${expanded ? "expanded" : "collapsed"}`}
+      >
+        {text}
+      </p>
+      {overflows && (
+        <Button
+          type="button"
+          variant="ghost"
+          aria-expanded={expanded}
+          aria-controls={descriptionId}
+          onClick={() => setExpanded((value) => !value)}
+        >
+          {expanded ? "Свернуть" : "Показать полностью"}
+        </Button>
+      )}
     </div>
   );
 }

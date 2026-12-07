@@ -1,4 +1,6 @@
-from django.db import models
+from django.db import models, transaction
+from django.db.models.signals import pre_delete
+from django.dispatch import receiver
 from django.core.exceptions import ValidationError
 from django.core.validators import MinValueValidator, MaxValueValidator
 from django.db.models.functions import Lower, Trim
@@ -137,8 +139,7 @@ class Membership(models.Model):
         max_length=20, choices=ROLE_CHOICES, default="developer", verbose_name="Роль в команде"
     )
     developer_specialization = models.CharField(
-        max_length=20,
-        choices=DEVELOPER_SPECIALIZATION_CHOICES,
+        max_length=100,
         blank=True,
         verbose_name="Направление разработки",
     )
@@ -168,6 +169,7 @@ class Membership(models.Model):
 
     def clean(self):
         super().clean()
+        self.developer_specialization = self.developer_specialization.strip()
         if self.role == "developer":
             if not self.developer_specialization:
                 raise ValidationError(
@@ -187,7 +189,10 @@ class Membership(models.Model):
         if self.role == "other" and self.custom_role:
             return self.custom_role
         if self.role == "developer" and self.developer_specialization:
-            return f"{self.get_role_display()} — {self.get_developer_specialization_display()}"
+            direction = dict(self.DEVELOPER_SPECIALIZATION_CHOICES).get(
+                self.developer_specialization, self.developer_specialization
+            )
+            return f"{self.get_role_display()} — {direction}"
         return self.get_role_display()
 
     def __str__(self):
@@ -292,6 +297,9 @@ class TaskEvent(models.Model):
 
 
 class Comment(models.Model):
+    edited_at = models.DateTimeField(null=True, blank=True)
+    upload_request_id = models.UUIDField(null=True, blank=True, unique=True)
+    upload_fingerprint = models.CharField(max_length=64, blank=True)
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="comments")
     user = models.ForeignKey(WorkspaceUser, on_delete=models.SET_NULL, null=True)
     text = models.TextField(max_length=2000)
@@ -302,12 +310,29 @@ class Comment(models.Model):
 
 
 class Material(models.Model):
+    KIND_CHOICES = [("link", "Ссылка"), ("file", "Файл")]
+
     project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="materials")
     title = models.CharField(max_length=255)
     description = models.TextField(max_length=2000, blank=True)
-    url = models.URLField(max_length=2000)
+    kind = models.CharField(max_length=8, choices=KIND_CHOICES, default="link")
+    task = models.ForeignKey(Task, null=True, blank=True, on_delete=models.CASCADE, related_name="attachments")
+    # Private MEDIA_ROOT storage; this directory is never exposed as a public URL.
+    url = models.URLField(max_length=2000, blank=True)
+    file = models.FileField(upload_to="project-materials/%Y/%m/", blank=True)
+    upload_request_id = models.UUIDField(null=True, blank=True, unique=True)
+    original_filename = models.CharField(max_length=255, blank=True)
+    file_size = models.PositiveBigIntegerField(default=0)
+    content_type = models.CharField(max_length=100, blank=True)
     created_by = models.ForeignKey(WorkspaceUser, on_delete=models.SET_NULL, null=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+
+@receiver(pre_delete, sender=Material)
+def remove_material_file(sender, instance, **kwargs):
+    """Delete private file bytes after the row (or a cascading project delete) commits."""
+    if instance.kind == "file" and instance.file:
+        delete_private_file(instance)
 
 
 class Invitation(models.Model):
@@ -383,9 +408,11 @@ class AssistantTurn(models.Model):
     error = models.CharField(max_length=500, blank=True)
     image = models.BinaryField(null=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+    worker = models.ForeignKey("AssistantWorker", null=True, blank=True, on_delete=models.SET_NULL, related_name="turns")
     started_at = models.DateTimeField(null=True)
     finished_at = models.DateTimeField(null=True)
     confirmed_at = models.DateTimeField(null=True)
+    files = models.ManyToManyField("AssistantAttachment", related_name="turns", blank=True)
 
     class Meta:
         ordering = ["created_at", "id"]
@@ -397,9 +424,131 @@ class AssistantWorker(models.Model):
     heartbeat = models.DateTimeField(default=timezone.now)
 
 
-class RateLimitCounter(models.Model):
-    """Shared, expiring abuse counters; the key contains no raw IP or address."""
+class ProjectEvent(models.Model):
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="events")
+    user = models.ForeignKey(WorkspaceUser, on_delete=models.SET_NULL, null=True)
+    text = models.CharField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
 
-    key = models.CharField(primary_key=True, max_length=64)
-    count = models.PositiveIntegerField(default=0)
-    expires_at = models.DateTimeField(db_index=True)
+
+class CommentNotification(models.Model):
+    comment = models.ForeignKey(Comment, on_delete=models.CASCADE, related_name="notifications")
+    user = models.ForeignKey(WorkspaceUser, on_delete=models.CASCADE, related_name="comment_notifications")
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["comment", "user"], name="unique_comment_notification")]
+
+
+class FileBlob(models.Model):
+    key = models.CharField(max_length=255, primary_key=True)
+    data = models.BinaryField(editable=False)
+    size = models.PositiveIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class AssistantAttachment(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    thread = models.ForeignKey(AssistantThread, on_delete=models.CASCADE, related_name="attachments")
+    file = models.FileField(upload_to="assistant-attachments/%Y/%m/")
+    original_filename = models.CharField(max_length=255)
+    content_type = models.CharField(max_length=100)
+    file_size = models.PositiveIntegerField()
+    extracted_text = models.TextField(blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+@receiver(pre_delete, sender=AssistantAttachment)
+def remove_assistant_attachment_file(sender, instance, **kwargs):
+    delete_private_file(instance)
+
+
+def delete_private_file(instance):
+    from .file_storage import DatabaseFileStorage
+
+    storage, name = instance.file.storage, instance.file.name
+    if isinstance(storage, DatabaseFileStorage):
+        storage.delete(name)
+    else:
+        transaction.on_commit(lambda: storage.delete(name))
+
+class RateLimitCounter(models.Model):
+    """Shared, expiring abuse counters."""
+
+    key = models.CharField(
+        primary_key=True,
+        max_length=64
+    )
+
+    count = models.PositiveIntegerField(
+        default=0
+    )
+
+    expires_at = models.DateTimeField(
+        db_index=True
+    )
+
+
+class EmailChangeChallenge(models.Model):
+    user = models.OneToOneField(WorkspaceUser, on_delete=models.CASCADE)
+    request_id = models.UUIDField(default=uuid.uuid4)
+    email = models.EmailField()
+    previous_email = models.EmailField()
+    code_hash = models.CharField(max_length=128)
+    auth_hash = models.CharField(max_length=128)
+    expires_at = models.DateTimeField()
+    resend_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+
+class CommentAttachment(models.Model):
+    comment = models.OneToOneField(Comment, on_delete=models.CASCADE, related_name="attachment")
+    file = models.FileField(upload_to="comment-attachments/%Y/%m/")
+    original_filename = models.CharField(max_length=255)
+    file_size = models.PositiveIntegerField()
+    content_type = models.CharField(max_length=100)
+
+
+@receiver(pre_delete, sender=CommentAttachment)
+def remove_comment_attachment_file(sender, instance, **kwargs):
+    delete_private_file(instance)
+
+
+class SpeechWorker(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    heartbeat = models.DateTimeField(default=timezone.now)
+
+
+class MeetingRecording(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    project = models.ForeignKey(Project, on_delete=models.CASCADE, related_name="recordings")
+    owner = models.ForeignKey(WorkspaceUser, on_delete=models.CASCADE)
+    title = models.CharField(max_length=160)
+    file = models.FileField(upload_to="meeting-recordings/%Y/%m/", blank=True)
+    status = models.CharField(max_length=12, default="queued", db_index=True)
+    transcript = models.TextField(blank=True)
+    segments = models.JSONField(default=list)
+    duration = models.FloatField(default=0)
+    revision = models.PositiveIntegerField(default=0)
+    error = models.CharField(max_length=300, blank=True)
+    worker = models.ForeignKey(SpeechWorker, null=True, blank=True, on_delete=models.SET_NULL)
+    created_at = models.DateTimeField(default=timezone.now)
+
+
+@receiver(pre_delete, sender=MeetingRecording)
+def remove_meeting_recording_file(sender, instance, **kwargs):
+    if instance.file.name:
+        delete_private_file(instance)
+
+
+class TaskTransferRequest(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="transfer_requests")
+    requester = models.ForeignKey(WorkspaceUser, on_delete=models.CASCADE, related_name="requested_task_transfers")
+    recipient = models.ForeignKey(WorkspaceUser, on_delete=models.CASCADE, related_name="received_task_transfers")
+    assignee_ids = models.JSONField(default=list)
+    status = models.CharField(max_length=16, default="pending", choices=[("pending", "Ожидает"), ("accepted", "Принято"), ("declined", "Отклонено"), ("cancelled", "Отменено")])
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["task", "requester", "recipient"], condition=models.Q(status="pending"), name="unique_pending_task_transfer")]

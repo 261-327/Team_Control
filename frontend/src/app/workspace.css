@@ -40,7 +40,7 @@ a {
 }
 h1 {
   font-size: clamp(28px, 2.5vw, 36px);
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -1.2px;
   text-wrap: balance;
 }
@@ -52,7 +52,7 @@ h2 {
 h3 {
   color: var(--text);
   font-size: 17px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .muted,
 .field-hint,
@@ -64,8 +64,8 @@ h3 {
   min-height: 42px;
   padding: 10px 16px;
   font-size: 15px;
-  font-weight: 650;
-  border-radius: 8px;
+  font-weight: 600;
+  border-radius: var(--radius-control);
   gap: 8px;
 }
 .btn-primary {
@@ -95,7 +95,7 @@ h3 {
 }
 .icon-button {
   color: #686868;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   min-height: 36px;
   min-width: 36px;
 }
@@ -106,7 +106,7 @@ h3 {
 .text-link {
   color: #716024;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .text-link:hover {
   color: #51451a;
@@ -137,13 +137,13 @@ h3 {
   background: #343434;
   border: 1px solid #484848;
   padding: 12px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   margin-bottom: 26px;
 }
 .workspace-chip strong {
   color: #f3f3f3;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .workspace-chip > div > span {
   color: #c3c3c3;
@@ -152,7 +152,7 @@ h3 {
 .university-mark {
   background: #f2f2f2;
   color: #454545;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
 }
 .nav-caption {
   color: #b8b8b8;
@@ -166,8 +166,8 @@ h3 {
   font-size: 15px;
   min-height: 43px;
   padding: 10px 12px;
-  border-radius: 8px;
-  font-weight: 500;
+  border-radius: var(--radius-control);
+  font-weight: 400;
 }
 .nav-item > .icon {
   color: #bdbdbd;
@@ -203,7 +203,7 @@ h3 {
   height: 30px;
   display: grid;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .sidebar-project-title > a:hover {
   background: #4b4b4b;
@@ -224,7 +224,7 @@ h3 {
   margin-top: 23px;
   padding: 12px;
   border: 1px solid #5d5d5d;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   background: #3b3b3b;
   color: #f2f2f2;
   text-align: left;
@@ -236,7 +236,7 @@ h3 {
 .sidebar-assistant-entry > span {
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   background: #f3c94d;
   display: grid;
   place-items: center;
@@ -250,7 +250,7 @@ h3 {
 .sidebar-assistant-entry strong {
   display: block;
   font-size: 14px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .sidebar-assistant-entry small {
   display: block;
@@ -303,7 +303,7 @@ h3 {
 .search-trigger {
   background: #f5f5f5;
   border: 1px solid #e4e4e4;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   padding: 8px 11px;
   color: #6e6e6e;
   font-size: 13px;
@@ -359,14 +359,14 @@ h3 {
   align-items: center;
   overflow: hidden;
   padding: 26px 30px;
-  border-radius: 14px;
+  border-radius: var(--radius-panel);
   background: #f5efd9;
   border: 1px solid #e8ddba;
   margin-bottom: 24px;
 }
 .workspace-eyebrow {
   font-size: 12px;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: 0.4px;
   color: #76682c;
 }
@@ -386,7 +386,7 @@ h3 {
   background: #fffdf6;
   border: 1px solid #cebb7f;
   color: #625128;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -419,10 +419,10 @@ h3 {
   background: #fffef9;
   border: 1px solid #dfd1ac;
   box-shadow: 0 3px 8px #6e561310;
-  border-radius: 8px;
+  border-radius: var(--radius-panel);
   padding: 13px 15px;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   width: 205px;
   position: relative;
 }
@@ -437,7 +437,7 @@ h3 {
   margin-left: auto;
   height: 6px;
   width: 24px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   background: #ecce71;
 }
 /* Dashboard, lists and project cards */
@@ -448,7 +448,7 @@ h3 {
 .stat-card {
   border: 1px solid var(--line);
   background: white;
-  border-radius: 11px;
+  border-radius: var(--radius-control);
   padding: 18px 20px;
   min-height: 118px;
   box-shadow: 0 1px 2px #30303004;
@@ -463,7 +463,7 @@ h3 {
 .stat-card > div > span {
   font-size: 13px;
   color: #6a6a6a;
-  font-weight: 650;
+  font-weight: 600;
 }
 .stat-card strong {
   color: #404040;
@@ -479,7 +479,7 @@ h3 {
 .stat-icon {
   width: 38px;
   height: 38px;
-  border-radius: 10px;
+  border-radius: var(--radius-control);
 }
 .stat-icon.sage {
   background: #f0f0f0;
@@ -504,7 +504,7 @@ h3 {
 .panel {
   background: white;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   box-shadow: 0 1px 3px #36363603;
 }
 .panel-heading {
@@ -521,7 +521,7 @@ h3 {
 .tabs > button,
 .tabs > a {
   font-size: 14px;
-  font-weight: 550;
+  font-weight: 600;
   color: #666b63;
 }
 .tabs > button.active,
@@ -541,7 +541,7 @@ h3 {
 .search-field {
   border-color: #dfdfdf;
   background: white;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
   color: #666b63;
 }
 .search-field input,
@@ -568,7 +568,7 @@ h3 {
 }
 .task-group-label > strong {
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 600;
 }
 .task-row {
   min-height: 78px;
@@ -597,7 +597,7 @@ h3 {
 .project-task-list .status-badge {
   font-size: 12px;
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .status-todo {
   color: #656565;
@@ -664,7 +664,7 @@ h3 {
   padding: 20px 24px;
   border: 1px solid #e2e2e2;
   background: #f2f2f2;
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   margin-bottom: 24px;
 }
 .projects-workspace-summary > div {
@@ -675,7 +675,7 @@ h3 {
 }
 .projects-workspace-summary strong {
   font-size: 26px;
-  font-weight: 750;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .projects-workspace-summary span,
@@ -691,7 +691,7 @@ h3 {
   background: transparent;
   color: #646464;
   font-size: 13px;
-  font-weight: 650;
+  font-weight: 600;
   padding: 8px;
   margin-left: auto;
   flex-shrink: 0;
@@ -703,7 +703,7 @@ h3 {
   gap: 20px;
 }
 .project-list-card {
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   border: 1px solid var(--line);
   background: white;
   overflow: hidden;
@@ -712,7 +712,7 @@ h3 {
   border-color: var(--line);
   background: white;
   padding: 22px;
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
 }
 .project-mini-card:hover {
   background: #fdfdfd;
@@ -747,7 +747,7 @@ h3 {
   background: #f7f7f7;
   border: 1px dashed #cfcfcf;
   color: #666b63;
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
 }
 .project-create-placeholder h3 {
   color: #6a6a6a;
@@ -769,12 +769,12 @@ h3 {
   background: #ededed;
   border: 1px solid #dedede;
   padding: 4px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 .view-switch > button {
   font-size: 13px;
   color: #666b63;
-  border-radius: 5px;
+  border-radius: var(--radius-control);
 }
 .view-switch > button.active {
   color: #515151;
@@ -784,7 +784,7 @@ h3 {
 .task-column {
   background: #f1f1f1;
   border: 1px solid #e3e3e3;
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
   --surface: #f1f1f1;
 }
 .task-column h2 {
@@ -811,7 +811,7 @@ h3 {
   background: white;
   border: 1px solid #dfdfdf;
   box-shadow: 0 1px 2px #48484807;
-  border-radius: 9px;
+  border-radius: var(--radius-panel);
 }
 .task-card:hover {
   border-color: #b5b5b5;
@@ -821,7 +821,7 @@ h3 {
 .task-card h3 {
   color: #5b5b5b;
   font-size: 15px;
-  font-weight: 650;
+  font-weight: 600;
   line-height: 1.65;
 }
 .task-card > p,
@@ -870,7 +870,7 @@ h3 {
 .field-label {
   font-size: 14px;
   color: #646464;
-  font-weight: 650;
+  font-weight: 600;
 }
 .field-hint {
   font-size: 13px;
@@ -883,7 +883,7 @@ select {
   border-color: #d9d9d9;
   background-color: white;
   font-size: 15px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 input::placeholder,
 textarea::placeholder {
@@ -924,13 +924,9 @@ select:focus {
 .modal {
   background: white;
   border: 1px solid #e3e3e3;
-  border-radius: 16px;
+  border-radius: var(--radius-panel);
   box-shadow: 0 22px 90px #30303033;
   animation: workspace-dialog-in 200ms var(--ease-ui);
-}
-.modal::backdrop {
-  background: #2f2f2f5c;
-  backdrop-filter: none;
 }
 .modal-header {
   border-color: var(--line);
@@ -939,7 +935,7 @@ select:focus {
 .modal-header h2 {
   color: #575757;
   font-size: 21px;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.6px;
 }
 .modal-header p {
@@ -954,7 +950,7 @@ select:focus {
 .sheet {
   width: 520px;
   background: #fff;
-  border-radius: 16px 0 0 16px;
+  border-radius: var(--radius-panel) 0 0 var(--radius-panel);
   animation: workspace-sheet-in 300ms var(--ease-ui);
 }
 .sheet > .modal-header {
@@ -968,7 +964,7 @@ select:focus {
   background: #383838;
   color: #f8f8f8;
   border: 1px solid #646464;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   box-shadow: 0 5px 20px #39393924;
   min-height: 48px;
 }
@@ -979,7 +975,7 @@ select:focus {
 .assistant-launcher > span:first-child {
   background: #f3c94d;
   color: #474747;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
 }
 .assistant-launcher-label {
   color: #f7f7f7;
@@ -1020,7 +1016,7 @@ select:focus {
   width: 62px;
   height: 62px;
   margin: 0 auto 20px;
-  border-radius: 18px;
+  border-radius: var(--radius-control);
   background: #f5e4a0;
   color: #725b14;
   box-shadow: none;
@@ -1028,7 +1024,7 @@ select:focus {
 .assistant-welcome h3 {
   color: #606060;
   font-size: 25px;
-  font-weight: 750;
+  font-weight: 700;
   letter-spacing: -0.8px;
 }
 .assistant-welcome > p {
@@ -1154,7 +1150,7 @@ select:focus {
   padding: 16px;
   background: white;
   border: 1px solid #d6d6d6;
-  border-radius: 11px;
+  border-radius: var(--radius-panel);
 }
 .assistant-receipt-heading {
   display: flex;
@@ -1168,7 +1164,7 @@ select:focus {
   height: 37px;
   color: #666b63;
   background: #f2f2f2;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   flex-shrink: 0;
 }
 .assistant-receipt-heading strong {
@@ -1223,7 +1219,7 @@ select:focus {
 }
 .auth-story-copy h1 {
   font-size: clamp(44px, 5vw, 72px);
-  font-weight: 750;
+  font-weight: 700;
   line-height: 1.17;
   letter-spacing: -2.5px;
   color: #f7f7f7;
@@ -1248,7 +1244,7 @@ select:focus {
 .auth-main h2 {
   color: #5b5b5b;
   font-size: 30px;
-  font-weight: 750;
+  font-weight: 700;
 }
 .auth-main p {
   color: #666b63;
@@ -1534,7 +1530,7 @@ select:focus {
 }
 .member-info > span,
 .member-profession > span,
-.member-row > .role-badge,
+.member-access > .role-badge,
 .column-settings-row > span:not(.column-marker),
 .material-type,
 .profile-project-roles > a > span:not(.project-dot) {
@@ -1544,7 +1540,7 @@ select:focus {
 .material-card {
   background: white;
   border-color: var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-panel);
 }
 .material-card > p {
   color: var(--muted);
@@ -1642,28 +1638,191 @@ select:focus {
     font-size: 13px;
   }
 }
-/* Tabs scroll within the project header instead of widening a small viewport. */
+/* Wrap desktop tabs when needed; mobile tabs keep their compact icon row. */
 .project-tabs {
+  flex-wrap: wrap;
+  row-gap: 0;
   width: 100%;
   max-width: 100%;
   min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
+  overflow: visible;
 }
 .project-tabs > a {
-  flex-shrink: 0;
-  white-space: nowrap;
+  flex-shrink: 1;
 }
-@media (max-width: 600px) {
+@media (max-width: 760px) {
   .project-tabs {
-    gap: 20px;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 5px;
+    overflow: visible;
+    padding: 12px 0 18px;
+    border-bottom: 0;
   }
   .project-tabs > a {
-    font-size: 13px;
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    gap: 5px;
+    flex-direction: column;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: #737a73;
+    font-size: 0;
+    white-space: nowrap;
+  }
+  .project-tabs > a > .icon {
+    box-sizing: content-box;
+    width: 22px;
+    height: 22px;
+    padding: 13px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    background: #f2f4f1;
+    transform: scale(0.9);
+    transition:
+      width 180ms var(--ease-ui),
+      height 180ms var(--ease-ui),
+      padding 180ms var(--ease-ui),
+      border-radius 180ms var(--ease-ui),
+      transform 220ms var(--ease-ui),
+      background-color 180ms ease,
+      border-color 180ms ease,
+      box-shadow 180ms ease;
   }
   .project-tabs .count-pill {
+    position: absolute;
+    top: 7px;
+    right: max(3px, calc((100% - 50px) / 2));
+    min-width: 18px;
+    height: 18px;
+    padding: 0 3px;
+    border: 1px solid #fff;
+    border-radius: var(--radius-control);
+    background: #fff;
+    color: #71766f;
+    font-size: 10px;
+    z-index: 1;
+    transition:
+      transform 180ms var(--ease-ui),
+      background-color 180ms ease;
+  }
+  .project-tabs > a.active .count-pill {
+    transform: translate(3px, -3px);
+    background: #fffdf4;
+  }
+  .project-tabs > a.active {
+    color: #34352f;
+    font-weight: 600;
+  }
+  .project-tabs > a.active > .icon {
+    width: 26px;
+    height: 26px;
+    padding: 15px;
+    border-color: #e7bc5b;
+    border-radius: var(--radius-control);
+    background: #f8d44f;
+    box-shadow: 0 2px 5px #76612b26;
+    transform: scale(1);
+  }
+  .project-tabs > a.active:after {
+    content: none;
+  }
+  .project-tabs > a:focus-visible {
+    outline: 3px solid #8b6a1a;
+    outline-offset: 2px;
+  }
+  .project-tabs > a.active .project-tab-label {
+    display: block;
+    width: max-content;
+    max-width: 110px;
+    margin: 0;
+    align-self: center;
+    white-space: normal;
+    text-align: center;
+    word-break: normal;
+    overflow-wrap: normal;
     font-size: 11px;
+    line-height: 1.05;
+    animation: project-tab-label-in 180ms var(--ease-ui) both;
+  }
+  @keyframes project-tab-label-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .project-tabs > a:not(.active) .project-tab-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .project-tabs > a > .icon,
+    .project-tabs .count-pill {
+      transition: none;
+    }
+  }
+}
+@media (min-width: 521px) and (max-width: 760px) {
+  .project-tabs > a:not(.active) {
+    font-size: 11px;
+    white-space: normal;
+  }
+  .project-tabs > a:not(.active) .project-tab-label {
+    position: static;
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    margin: 0 auto;
+    overflow: visible;
+    clip: auto;
+    text-align: center;
+    white-space: normal;
+    border: 0;
+    font-size: inherit;
+    line-height: 1.05;
+  }
+}
+@media (max-width: 360px) {
+  .project-tabs {
+    gap: 5px;
+  }
+  .project-tabs > a {
+    gap: 4px;
+  }
+  .project-tabs > a.active {
+    font-size: 0;
+  }
+  .project-tabs > a > .icon {
+    width: 20px;
+    height: 20px;
+    padding: 11px;
+  }
+  .project-tabs > a.active > .icon {
+    width: 24px;
+    height: 24px;
+    padding: 13px;
+  }
+  .project-tabs .count-pill {
+    top: 3px;
+    right: 3px;
   }
 }
 /* Keep the composer reachable with a phone keyboard or in landscape. */
@@ -1736,15 +1895,9 @@ select:focus {
   color: var(--muted);
   font-size: 14px;
 }
-.profile-role-row > .btn,
-.member-edit-role {
+.profile-role-row > .btn {
   min-height: 44px;
   flex-shrink: 0;
-}
-@media (max-width: 600px) {
-  .member-edit-role {
-    margin-left: 46px;
-  }
 }
 
 .assistant-composer textarea::placeholder {
@@ -1802,13 +1955,13 @@ select:focus {
   gap: 4px;
   background: var(--surface, #f4f4f4);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radius-control);
 }
 .calendar-mode button {
   min-height: 44px;
   padding: 8px 14px;
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -1847,7 +2000,7 @@ select:focus {
   .calendar-swipe .calendar-day-button {
     width: 100%;
     min-height: 48px;
-    border-radius: 8px;
+    border-radius: var(--radius-control);
     font-size: 15px;
   }
   .calendar-week .calendar-cell {
@@ -1860,4 +2013,934 @@ select:focus {
     font-size: 12px;
     color: var(--muted);
   }
+}
+
+/* Content stays inside its grid/flex cell at every viewport and zoom level. */
+.upcoming-list > a > div,
+.deadline-summary > div,
+.dashboard-aside,
+.task-detail-grid > div,
+.task-detail-page h1,
+.detail-description,
+.task-row-title,
+.notification-item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.upcoming-list > a > div {
+  flex: 1;
+}
+.upcoming-list strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.comments-read-marker {
+  height: 1px;
+  flex-shrink: 0;
+}
+.task-description-text {
+  overflow-wrap: anywhere;
+}
+.task-description-text.collapsed {
+  max-height: 192px;
+  overflow: hidden;
+}
+.task-description-content > .btn {
+  margin-top: 12px;
+}
+.sheet > .modal-body > .notification-invitation-form {
+  padding: 24px;
+}
+.search-field input:focus,
+.search-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
+  border: 0;
+}
+.invite-colleagues {
+  padding-bottom: 20px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+.invite-colleagues h3 {
+  margin-bottom: 16px;
+}
+.unread-comments {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #805b00;
+  font-size: 12px;
+  white-space: normal;
+}
+.mini-calendar-controls,
+.mini-calendar-today {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 4px 14px;
+}
+.mini-calendar-controls p {
+  font-size: 13px;
+  text-align: center;
+}
+.mini-calendar-controls .icon-button {
+  width: 44px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.mini-calendar-today {
+  padding-bottom: 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.week-strip a {
+  min-height: 56px;
+}
+@media (min-width: 981px) {
+  .auth-page {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .auth-story {
+    align-items: center;
+    padding-inline: clamp(28px, 4vw, 80px);
+  }
+  .auth-story > a,
+  .auth-story-copy,
+  .auth-story-footer {
+    width: 100%;
+    max-width: 480px;
+    margin-inline: auto;
+  }
+  .auth-story-copy {
+    margin-block: auto;
+  }
+  .auth-main {
+    min-width: 0;
+    padding-inline: clamp(28px, 4vw, 80px);
+  }
+}
+@media (max-width: 980px) {
+  .auth-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .auth-story {
+    display: none;
+  }
+}
+
+.board-stage-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.task-attachments {
+  padding: 24px;
+  margin-top: 20px;
+  margin-bottom: 20px;
+}
+.task-attachments .section-heading {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.task-attachments h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.attachment-list,
+.assistant-attached-files {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+.attachment-list li,
+.assistant-attached-files li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+.attachment-list li + li,
+.assistant-attached-files li + li {
+  margin-top: 8px;
+}
+.attachment-list a,
+.assistant-attached-files a {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.attachment-list a strong,
+.assistant-attached-files a strong {
+  display: block;
+  font-size: 14px;
+}
+.attachment-list a span,
+.assistant-attached-files a span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+.attachment-list li > svg,
+.assistant-attached-files li > svg {
+  flex-shrink: 0;
+}
+.assistant-attachment-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 8px 0;
+}
+.assistant-attachment-controls > span,
+.assistant-file-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+.assistant-file-hint {
+  margin: 8px 0;
+  line-height: 1.5;
+}
+.assistant-attached-files li {
+  background: var(--surface);
+}
+.assistant-attached-files button {
+  flex-shrink: 0;
+}
+@media (max-width: 600px) {
+  .task-attachments {
+    padding: 16px;
+  }
+}
+
+.assistant-file-picker {
+  position: relative;
+  overflow: hidden;
+}
+.assistant-file-picker input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.assistant-file-picker[aria-disabled="true"] {
+  opacity: 0.5;
+}
+.assistant-file-picker:focus-within {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.task-list-heading {
+  scroll-margin-top: 24px;
+}
+
+.sidebar-help-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sidebar-help-text small {
+  color: #b8b8b8;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.site-release {
+  margin-bottom: 24px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  background: var(--surface-soft);
+}
+.site-release h3 {
+  margin-bottom: 8px;
+}
+.site-release .site-release-meta {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.site-release h4 {
+  margin-top: 16px;
+  font-size: 14px;
+}
+.site-release ul {
+  list-style: disc;
+  padding-left: 20px;
+  margin: 10px 0 14px;
+}
+.site-release li {
+  font-size: 14px;
+  line-height: 1.6;
+  margin-top: 6px;
+}
+.site-release a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.auth-footer {
+  flex-wrap: wrap;
+}
+.auth-site-version {
+  flex-basis: 100%;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Theme preference: colors are switched at the document root so every route shares it. */
+:root {
+  color-scheme: light;
+  --bg: #f8f8f8;
+  --surface: #ffffff;
+  --surface-soft: #f1f1f1;
+  --text: #2c2c2c;
+  --muted: #686868;
+  --line: #e1e1e1;
+  --panel: #ffffff;
+}
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .workspace-main {
+  background: var(--bg);
+  color: var(--text);
+}
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .modal,
+:root[data-theme="dark"] .sheet,
+:root[data-theme="dark"] .toast,
+:root[data-theme="dark"] .task-card,
+:root[data-theme="dark"] .project-list-card,
+:root[data-theme="dark"] .project-mini-card,
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .assistant-prompts > button,
+:root[data-theme="dark"] .task-status-options,
+:root[data-theme="dark"] .profile-colleague-menu-panel {
+  background: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .panel-heading,
+:root[data-theme="dark"] .task-row,
+:root[data-theme="dark"] .task-card > footer,
+:root[data-theme="dark"] .profile-colleague-row,
+:root[data-theme="dark"] .modal-header,
+:root[data-theme="dark"] .assistant-composer {
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .breadcrumbs,
+:root[data-theme="dark"] .breadcrumbs > span:last-child,
+:root[data-theme="dark"] .panel-heading h2,
+:root[data-theme="dark"] .section-heading h2,
+:root[data-theme="dark"] .empty-state h3,
+:root[data-theme="dark"] .task-row-title > strong,
+:root[data-theme="dark"] .project-mini-card h3,
+:root[data-theme="dark"] .task-card h3,
+:root[data-theme="dark"] .modal-header h2,
+:root[data-theme="dark"] .assistant-welcome h3,
+:root[data-theme="dark"] .profile-colleague-person strong,
+:root[data-theme="dark"] .stat-card strong {
+  color: var(--text);
+}
+:root[data-theme="dark"] .muted,
+:root[data-theme="dark"] .field-label,
+:root[data-theme="dark"] .field-hint,
+:root[data-theme="dark"] .task-description,
+:root[data-theme="dark"] .profile-bio,
+:root[data-theme="dark"] .material-description,
+:root[data-theme="dark"] .task-row-title > span,
+:root[data-theme="dark"] .task-code,
+:root[data-theme="dark"] .deadline,
+:root[data-theme="dark"] .breadcrumbs > a,
+:root[data-theme="dark"] .assistant-welcome > p,
+:root[data-theme="dark"] .assistant-prompts > button,
+:root[data-theme="dark"] .modal-header p {
+  color: var(--muted);
+}
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] .search-field,
+:root[data-theme="dark"] .search-trigger,
+:root[data-theme="dark"] .form-note,
+:root[data-theme="dark"] .view-switch,
+:root[data-theme="dark"] .task-column {
+  color: var(--text);
+  background: var(--surface-soft);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: var(--muted);
+}
+:root[data-theme="dark"] .task-row:hover,
+:root[data-theme="dark"] .stat-card:hover,
+:root[data-theme="dark"] .project-mini-card:hover,
+:root[data-theme="dark"] .assistant-prompts > button:hover,
+:root[data-theme="dark"] .task-status-options > button:hover:not(:disabled),
+:root[data-theme="dark"] .profile-colleague-menu-panel > button:hover {
+  background: var(--surface-soft);
+}
+:root[data-theme="dark"] .projects-workspace-summary,
+:root[data-theme="dark"] .projects-workspace-summary > div,
+:root[data-theme="dark"] .assistant-mode-note,
+:root[data-theme="dark"] .assistant-messages,
+:root[data-theme="dark"] .assistant-setup-note,
+:root[data-theme="dark"] .assistant-plan {
+  background: var(--surface-soft);
+  border-color: var(--line);
+  color: var(--text);
+}
+:root[data-theme="dark"] .calendar-day-button,
+:root[data-theme="dark"] .calendar-toolbar h2,
+:root[data-theme="dark"] .week-month,
+:root[data-theme="dark"] .task-status-options > button,
+:root[data-theme="dark"] .profile-colleague-menu-panel > button {
+  color: var(--text);
+}
+:root[data-theme="dark"] .calendar-day-button[aria-selected="true"],
+:root[data-theme="dark"] .calendar-day-button:hover {
+  background: var(--surface-soft);
+  color: #f4d56d;
+}
+:root[data-theme="dark"] .notification-request,
+:root[data-theme="dark"] .notification-request-actions,
+:root[data-theme="dark"] .profile-project-roles,
+:root[data-theme="dark"] .profile-role-row {
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .assistant-modes > button[aria-pressed="true"] {
+  background: #514522;
+  border-color: #8d7738;
+  color: #f4dfa0;
+}
+:root[data-theme="dark"] .assistant-turn-error,
+:root[data-theme="dark"] .form-error {
+  background: #432a27;
+  border-color: #80534a;
+  color: #ffc0ae;
+}
+:root[data-theme="dark"] .status-todo {
+  color: #c2c9c4;
+}
+:root[data-theme="dark"] .status-in_progress {
+  color: #9cc7df;
+}
+:root[data-theme="dark"] .status-in_review {
+  color: #d0b2e8;
+}
+:root[data-theme="dark"] .status-done {
+  color: #a9c5a9;
+}
+:root[data-theme="dark"] .deadline-overdue {
+  color: #ff9d89;
+}
+:root[data-theme="dark"] .deadline-soon,
+:root[data-theme="dark"] .deadline-today {
+  color: #f1d17a;
+}
+
+.profile-theme-control {
+  display: grid;
+  gap: 7px;
+  max-width: 360px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+:root[data-theme="dark"] .profile-summary,
+:root[data-theme="dark"] .profile-colleagues,
+:root[data-theme="dark"] .profile-form,
+:root[data-theme="dark"] .profile-theme-settings,
+:root[data-theme="dark"] .calendar-task-panel,
+:root[data-theme="dark"] .calendar-cell,
+:root[data-theme="dark"] .calendar-toolbar,
+:root[data-theme="dark"] .calendar-weekdays,
+:root[data-theme="dark"] .calendar-grid,
+:root[data-theme="dark"] .calendar-toolbar,
+:root[data-theme="dark"] .calendar-cell,
+:root[data-theme="dark"] .task-result,
+:root[data-theme="dark"] .discussion-panel,
+:root[data-theme="dark"] .material-card,
+:root[data-theme="dark"] .settings-panel,
+:root[data-theme="dark"] .column-settings-row,
+:root[data-theme="dark"] .search-results,
+:root[data-theme="dark"] .profile-project-roles,
+:root[data-theme="dark"] .notification-panel {
+  background-color: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .profile-summary h2,
+:root[data-theme="dark"] .profile-form h2,
+:root[data-theme="dark"] .profile-form h3,
+:root[data-theme="dark"] .calendar-task-panel h2,
+:root[data-theme="dark"] .material-card h3,
+:root[data-theme="dark"] .task-result h2,
+:root[data-theme="dark"] .discussion-panel h2,
+:root[data-theme="dark"] .settings-panel h2,
+:root[data-theme="dark"] .column-settings-row strong {
+  color: var(--text);
+}
+:root[data-theme="dark"] .calendar-weekdays,
+:root[data-theme="dark"] .calendar-cell,
+:root[data-theme="dark"] .calendar-task-panel,
+:root[data-theme="dark"] .search-results > a,
+:root[data-theme="dark"] .profile-role-row,
+:root[data-theme="dark"] .comment,
+:root[data-theme="dark"] .history-list > li {
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .assistant-composer textarea,
+:root[data-theme="dark"] .assistant-toolbar > select,
+:root[data-theme="dark"] .comment-form textarea {
+  background: var(--surface-soft);
+  color: var(--text);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .sheet > .modal-header,
+:root[data-theme="dark"] .notification-notice,
+:root[data-theme="dark"] .deadline-summary {
+  background: var(--surface-soft);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+/* Accessible dark theme: complete surface, typography and authentication coverage. */
+
+:root[data-theme="dark"] body,
+:root[data-theme="dark"] .workspace-main,
+:root[data-theme="dark"] .auth-page {
+  background: var(--bg) !important;
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .auth-story {
+  background: var(--graphite);
+  color: var(--text);
+  border-right: 1px solid var(--line);
+}
+:root[data-theme="dark"] .auth-story-copy h1,
+:root[data-theme="dark"] .auth-story-copy h1 em {
+  color: #f7f9f7;
+}
+:root[data-theme="dark"] .auth-story-copy h1 em {
+  color: #ffdf7d;
+}
+:root[data-theme="dark"] .auth-story-copy > p,
+:root[data-theme="dark"] .auth-story-footer {
+  color: var(--muted);
+}
+:root[data-theme="dark"] .auth-main {
+  background: var(--bg) !important;
+  color: var(--text);
+}
+:root[data-theme="dark"] .auth-main h1,
+:root[data-theme="dark"] .auth-main h2,
+:root[data-theme="dark"] .auth-form h2,
+:root[data-theme="dark"] .auth-form strong {
+  color: #f5f8f5;
+}
+:root[data-theme="dark"] .auth-main p,
+:root[data-theme="dark"] .auth-form > p,
+:root[data-theme="dark"] .auth-subtitle,
+:root[data-theme="dark"] .auth-footnote,
+:root[data-theme="dark"] .auth-switch,
+:root[data-theme="dark"] .auth-footer,
+:root[data-theme="dark"] .auth-site-version {
+  color: var(--muted);
+}
+:root[data-theme="dark"] .auth-form {
+  color: var(--text);
+}
+:root[data-theme="dark"] .auth-form .field-label,
+:root[data-theme="dark"] .auth-form label,
+:root[data-theme="dark"] .auth-form legend {
+  color: var(--text);
+}
+:root[data-theme="dark"] .auth-form .field-hint,
+:root[data-theme="dark"] .auth-form small,
+:root[data-theme="dark"] .auth-form .form-note {
+  color: var(--muted);
+}
+:root[data-theme="dark"] .auth-form .form-note {
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+}
+:root[data-theme="dark"] .auth-form a,
+:root[data-theme="dark"] .auth-code-actions button {
+  color: #ffdf7d;
+}
+:root[data-theme="dark"] .auth-form a:hover,
+:root[data-theme="dark"] .auth-code-actions button:hover:not(:disabled) {
+  color: #fff0b8;
+}
+:root[data-theme="dark"] .auth-form .auth-submit {
+  color: #211d10;
+}
+:root[data-theme="dark"] .auth-code-actions button:disabled {
+  color: var(--muted);
+}
+:root[data-theme="dark"] .auth-mobile-logo {
+  color: var(--text);
+}
+:root[data-theme="dark"] .auth-product-preview,
+:root[data-theme="dark"] .auth-preview-board,
+:root[data-theme="dark"] .auth-preview-board article {
+  background: var(--surface-soft);
+  color: var(--text);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .auth-preview-tabs,
+:root[data-theme="dark"] .auth-preview-board small {
+  color: var(--muted);
+}
+
+/* Give every common workspace surface a distinct, visible layer. */
+:root[data-theme="dark"] .topbar,
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .modal,
+:root[data-theme="dark"] .sheet,
+:root[data-theme="dark"] .toast,
+:root[data-theme="dark"] .task-card,
+:root[data-theme="dark"] .project-list-card,
+:root[data-theme="dark"] .project-mini-card,
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .assistant-prompts > button,
+:root[data-theme="dark"] .task-status-options,
+:root[data-theme="dark"] .profile-colleague-menu-panel,
+:root[data-theme="dark"] .material-card,
+:root[data-theme="dark"] .settings-panel,
+:root[data-theme="dark"] .notification-panel,
+:root[data-theme="dark"] .discussion-panel,
+:root[data-theme="dark"] .task-result,
+:root[data-theme="dark"] .search-results,
+:root[data-theme="dark"] .calendar-grid,
+:root[data-theme="dark"] .calendar-task-panel {
+  background-color: var(--surface);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .modal-header,
+:root[data-theme="dark"] .sheet > .modal-header,
+:root[data-theme="dark"] .panel-heading,
+:root[data-theme="dark"] .task-card > footer,
+:root[data-theme="dark"] .task-row,
+:root[data-theme="dark"] .profile-colleague-row,
+:root[data-theme="dark"] .profile-role-row,
+:root[data-theme="dark"] .comment,
+:root[data-theme="dark"] .history-list > li {
+  background-color: var(--surface-soft);
+  color: var(--text);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .modal-header h2,
+:root[data-theme="dark"] .modal-header p,
+:root[data-theme="dark"] .modal-body,
+:root[data-theme="dark"] .panel h1,
+:root[data-theme="dark"] .panel h2,
+:root[data-theme="dark"] .panel h3,
+:root[data-theme="dark"] .panel h4,
+:root[data-theme="dark"] .task-card h3,
+:root[data-theme="dark"] .task-row-title > strong,
+:root[data-theme="dark"] .project-mini-card h3,
+:root[data-theme="dark"] .stat-card strong,
+:root[data-theme="dark"] .profile-summary h2,
+:root[data-theme="dark"] .profile-form h2,
+:root[data-theme="dark"] .profile-form h3,
+:root[data-theme="dark"] .material-card h3,
+:root[data-theme="dark"] .settings-panel h2,
+:root[data-theme="dark"] .discussion-panel h2,
+:root[data-theme="dark"] .task-result h2,
+:root[data-theme="dark"] .empty-state h3 {
+  color: var(--text);
+}
+
+:root[data-theme="dark"] .muted,
+:root[data-theme="dark"] .field-label,
+:root[data-theme="dark"] .field-hint,
+:root[data-theme="dark"] .form-note,
+:root[data-theme="dark"] .task-description,
+:root[data-theme="dark"] .profile-bio,
+:root[data-theme="dark"] .material-description,
+:root[data-theme="dark"] .task-row-title > span,
+:root[data-theme="dark"] .task-code,
+:root[data-theme="dark"] .deadline,
+:root[data-theme="dark"] .breadcrumbs,
+:root[data-theme="dark"] .breadcrumbs > a,
+:root[data-theme="dark"] .modal-header p,
+:root[data-theme="dark"] .profile-role-row > a > span,
+:root[data-theme="dark"] .attachment-list a span,
+:root[data-theme="dark"] .assistant-attached-files a span {
+  color: var(--muted);
+}
+
+/* Forms, selects and editable controls: readable text and clear boundaries. */
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] .search-field,
+:root[data-theme="dark"] .assistant-composer textarea,
+:root[data-theme="dark"] .assistant-toolbar > select,
+:root[data-theme="dark"] .comment-form textarea {
+  color: var(--text) !important;
+  background: var(--surface-soft) !important;
+  border: 1px solid var(--control-line) !important;
+  caret-color: #ffdf7d;
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder {
+  color: var(--muted) !important;
+  opacity: 1;
+}
+:root[data-theme="dark"] input:disabled,
+:root[data-theme="dark"] textarea:disabled,
+:root[data-theme="dark"] select:disabled {
+  color: var(--muted) !important;
+  background: var(--surface) !important;
+  opacity: 1;
+}
+:root[data-theme="dark"] option {
+  color: var(--text);
+  background: var(--surface-soft);
+}
+:root[data-theme="dark"] input[type="checkbox"],
+:root[data-theme="dark"] input[type="radio"] {
+  accent-color: var(--accent);
+}
+:root[data-theme="dark"] :where(button, a, input, select, textarea, summary):focus-visible {
+  outline-color: var(--accent);
+  outline-offset: 3px;
+}
+
+/* Buttons and links retain contrast in every state. */
+:root[data-theme="dark"] .btn-secondary,
+:root[data-theme="dark"] .icon-button,
+:root[data-theme="dark"] .task-status-options > button,
+:root[data-theme="dark"] .profile-colleague-menu-panel > button {
+  color: var(--text);
+  background: var(--surface-soft);
+  border-color: var(--control-line);
+}
+:root[data-theme="dark"] .btn-secondary:hover:not(:disabled),
+:root[data-theme="dark"] .icon-button:hover,
+:root[data-theme="dark"] .task-status-options > button:hover:not(:disabled),
+:root[data-theme="dark"] .profile-colleague-menu-panel > button:hover {
+  color: #fff;
+  background: var(--line);
+  border-color: var(--control-line);
+}
+:root[data-theme="dark"] .btn-ghost {
+  color: var(--text);
+}
+:root[data-theme="dark"] .btn-ghost:hover {
+  color: #fff;
+  background: var(--surface-soft);
+}
+:root[data-theme="dark"] .text-link,
+:root[data-theme="dark"] .breadcrumbs > a,
+:root[data-theme="dark"] .search-results > a {
+  color: #ffdf7d;
+}
+:root[data-theme="dark"] .text-link:hover,
+:root[data-theme="dark"] .search-results > a:hover {
+  color: #fff0b8;
+}
+
+/* Calendars, boards, tables, attachments and nested blocks. */
+:root[data-theme="dark"] .calendar-mode,
+:root[data-theme="dark"] .projects-workspace-summary,
+:root[data-theme="dark"] .projects-workspace-summary > div,
+:root[data-theme="dark"] .assistant-mode-note,
+:root[data-theme="dark"] .assistant-messages,
+:root[data-theme="dark"] .assistant-setup-note,
+:root[data-theme="dark"] .assistant-plan,
+:root[data-theme="dark"] .deadline-summary,
+:root[data-theme="dark"] .notification-notice,
+:root[data-theme="dark"] .site-release,
+:root[data-theme="dark"] .attachment-list li,
+:root[data-theme="dark"] .assistant-attached-files li {
+  background: var(--surface-soft);
+  color: var(--text);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] .calendar-day-button,
+:root[data-theme="dark"] .calendar-toolbar h2,
+:root[data-theme="dark"] .week-month,
+:root[data-theme="dark"] .calendar-mode button {
+  color: var(--text);
+}
+:root[data-theme="dark"] .calendar-day-button[aria-selected="true"],
+:root[data-theme="dark"] .calendar-day-button:hover,
+:root[data-theme="dark"] .calendar-mode button[aria-pressed="true"] {
+  background: #514522;
+  color: #fff0b8;
+}
+:root[data-theme="dark"] table,
+:root[data-theme="dark"] th,
+:root[data-theme="dark"] td {
+  color: var(--text);
+  border-color: var(--line);
+}
+:root[data-theme="dark"] tr:nth-child(even) {
+  background: var(--surface-soft);
+}
+:root[data-theme="dark"] .task-row:hover,
+:root[data-theme="dark"] .stat-card:hover,
+:root[data-theme="dark"] .project-mini-card:hover,
+:root[data-theme="dark"] .assistant-prompts > button:hover {
+  background: var(--surface-soft);
+}
+:root[data-theme="dark"] .status-todo {
+  color: var(--text);
+}
+:root[data-theme="dark"] .status-in_progress {
+  color: #a9dcf4;
+}
+:root[data-theme="dark"] .status-in_review {
+  color: #dfc0ff;
+}
+:root[data-theme="dark"] .status-done {
+  color: #b9e4bc;
+}
+:root[data-theme="dark"] .deadline-overdue {
+  color: #ffad9b;
+}
+:root[data-theme="dark"] .deadline-soon,
+:root[data-theme="dark"] .deadline-today {
+  color: var(--accent);
+}
+:root[data-theme="dark"] .form-error,
+:root[data-theme="dark"] .assistant-turn-error {
+  color: #ffd1c7;
+  background: #492c29;
+  border-color: #a66b60;
+}
+:root[data-theme="dark"] .unread-comments {
+  color: var(--accent);
+}
+:root[data-theme="dark"] .progress-track {
+  background: var(--line);
+}
+:root[data-theme="dark"] .progress-track > span {
+  background: var(--accent);
+}
+:root[data-theme="dark"] ::selection {
+  color: #171b18;
+  background: var(--accent);
+}
+
+/* Shared text contrast on dark surfaces, including compact workspace widgets. */
+:root[data-theme="dark"] .page-heading h1,
+:root[data-theme="dark"] .deadline-summary h2,
+:root[data-theme="dark"] .deadline-summary button,
+:root[data-theme="dark"] .task-column > header h2,
+:root[data-theme="dark"] .tabs > .active,
+:root[data-theme="dark"] .project-tab-label,
+:root[data-theme="dark"] .profile-colleague-add > summary {
+  color: var(--text);
+}
+:root[data-theme="dark"] .stat-card span,
+:root[data-theme="dark"] .stat-card small,
+:root[data-theme="dark"] .timezone,
+:root[data-theme="dark"] .tabs > button,
+:root[data-theme="dark"] .view-switch > button,
+:root[data-theme="dark"] .project-mini-card > p,
+:root[data-theme="dark"] .task-card p,
+:root[data-theme="dark"] .task-card-id,
+:root[data-theme="dark"] .column-limit,
+:root[data-theme="dark"] .add-card,
+:root[data-theme="dark"] .board-footnote,
+:root[data-theme="dark"] .deadline-summary p,
+:root[data-theme="dark"] .calendar-export-note,
+:root[data-theme="dark"] .calendar-swipe-hint,
+:root[data-theme="dark"] .assistant-action-summary {
+  color: var(--muted);
+}
+:root[data-theme="dark"] .focus-task > span,
+:root[data-theme="dark"] .role-badge,
+:root[data-theme="dark"] .tag {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+:root[data-theme="dark"] .auth-preview-tabs > span,
+:root[data-theme="dark"] .calendar-cell.today .calendar-day-button {
+  color: var(--accent);
+  background: #514522;
+}
+:root[data-theme="dark"] .status-badge.status-todo,
+:root[data-theme="dark"] .calendar-cell-tasks .calendar-task {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+:root[data-theme="dark"] .status-badge.status-in_progress,
+:root[data-theme="dark"] .calendar-cell-tasks .calendar-task.status-in_progress {
+  background: #243a4a;
+  color: #a9dcf4;
+  border-left-color: #78bde8;
+}
+:root[data-theme="dark"] .status-badge.status-in_review,
+:root[data-theme="dark"] .calendar-cell-tasks .calendar-task.status-in_review {
+  background: #3e2d4c;
+  color: #dfc0ff;
+  border-left-color: #c9a3ec;
+}
+:root[data-theme="dark"] .status-badge.status-done,
+:root[data-theme="dark"] .calendar-cell-tasks .calendar-task.status-done {
+  background: var(--surface-soft);
+  color: #b9e4bc;
+  border-left-color: #88c49b;
+}
+:root[data-theme="dark"] .calendar-cell-tasks .calendar-task.deadline-overdue {
+  border-right-color: #ffad9b;
+}
+:root[data-theme="dark"] .calendar-cell-tasks .calendar-task.deadline-overdue small {
+  color: #ffad9b;
+}
+:root[data-theme="dark"] .column-limit > span,
+:root[data-theme="dark"] .assistant-toolbar label,
+:root[data-theme="dark"] .assistant-mode-note > strong {
+  color: var(--muted);
+}
+:root[data-theme="dark"] .view-switch > .active,
+:root[data-theme="dark"] .assistant-attachment-controls > span,
+:root[data-theme="dark"] .assistant-help {
+  color: var(--text);
+  background: var(--surface-soft);
+}
+
+:root[data-theme="dark"] .empty-state p {
+  color: var(--muted);
+}
+@media (max-width: 640px) {
+  .calendar-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .calendar-heading > .btn {
+    align-self: flex-start;
+    max-width: 100%;
+  }
+}
+/* The search container owns the border and focus ring in both themes. */
+:root[data-theme="dark"] .search-field input:not([type="checkbox"]):not([type="radio"]) {
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none;
 }

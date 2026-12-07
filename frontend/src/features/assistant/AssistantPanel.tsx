@@ -9,7 +9,9 @@ import { canManage } from "@/lib/permissions";
 import { fromInputDate, toInputDate } from "@/lib/format";
 import { Button, ConfirmDialog, Field, FormError, Modal, useAction } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
+import { FILE_ACCEPT, FILE_FORMATS, fileError, formatFileSize } from "@/lib/attachments";
 import type {
+  AssistantAttachment,
   AssistantDraft,
   AssistantHistory,
   AssistantMode,
@@ -23,32 +25,75 @@ const modes: { id: AssistantMode; label: string; icon: string }[] = [
 ];
 const inFlight = (turn: AssistantTurn) => ["queued", "running"].includes(turn.status);
 
+function AssistantGuide({ cloud, onDone }: { cloud: boolean; onDone: () => void }) {
+  return (
+    <div className="assistant-guide">
+      <ol>
+        <li>
+          <strong>Выбери проект.</strong> Для общего вопроса оставь «Все мои проекты».
+        </li>
+        <li>
+          <strong>Выбери режим.</strong> «Помощник» отвечает только на общие вопросы. «Черновик
+          задач» добавляет проект или задачи. В «Логотипе» опиши желаемую картинку.
+        </li>
+        <li>
+          <strong>Напиши сообщение.</strong> При необходимости прикрепи до трёх файлов по 3 МБ и
+          нажми стрелку справа.
+        </li>
+      </ol>
+      {cloud && (
+        <p>Для ответа Cloudflare получает сообщение и часть данных доступных тебе проектов.</p>
+      )}
+      <Button onClick={onDone}>Понятно</Button>
+    </div>
+  );
+}
+
 export function AssistantPanel({
   projectId,
   initialMessage,
+  initialMode,
+  initialAttachmentId,
   onClose,
 }: {
   projectId?: string;
   initialMessage?: string;
+  initialMode?: AssistantMode;
+  initialAttachmentId?: string;
   onClose: () => void;
 }) {
   const data = useReadyData();
+  const [mode, setMode] = useState<AssistantMode>(initialMode || "chat");
+  const [message, setMessage] = useState("");
   const [selectedId, setSelectedId] = useState(projectId || "");
+  const accessKey = data.projects
+    .map((project) => project.id)
+    .sort()
+    .join(",");
+  const unavailable = !!selectedId && !data.projects.some((project) => project.id === selectedId);
   return (
-    <Modal
-      title="Сипи AI"
-      description="Помощник по твоим проектам"
-      onClose={onClose}
-      sheet
-      focusSelector="#assistant-message"
-    >
-      <AssistantChat
-        key={`${data.sessionId}:${selectedId}`}
-        projectId={selectedId}
-        initialMessage={initialMessage}
-        onProjectChange={setSelectedId}
-        onClose={onClose}
-      />
+    <Modal title="Сипи AI" onClose={onClose} sheet focusSelector="#assistant-project">
+      {unavailable ? (
+        <div role="status">
+          <p>Доступ к проекту изменился. Выбери другой контекст помощника.</p>
+          <Button variant="secondary" onClick={() => setSelectedId("")}>
+            Мои проекты
+          </Button>
+        </div>
+      ) : (
+        <AssistantChat
+          key={`${data.sessionId}:${selectedId}:${accessKey}`}
+          projectId={selectedId}
+          initialMessage={initialMessage}
+          mode={mode}
+          setMode={setMode}
+          message={message}
+          setMessage={setMessage}
+          initialAttachmentId={initialAttachmentId}
+          onProjectChange={setSelectedId}
+          onClose={onClose}
+        />
+      )}
     </Modal>
   );
 }
@@ -56,23 +101,54 @@ export function AssistantPanel({
 function AssistantChat({
   projectId,
   initialMessage,
+  mode,
+  setMode,
+  message,
+  setMessage,
+  initialAttachmentId,
   onProjectChange,
   onClose,
 }: {
   projectId: string;
   initialMessage?: string;
+  mode: AssistantMode;
+  setMode: (mode: AssistantMode) => void;
+  message: string;
+  setMessage: (message: string) => void;
+  initialAttachmentId?: string;
   onProjectChange: (id: string) => void;
   onClose: () => void;
 }) {
   const data = useReadyData();
+  const [helpOpen, setHelpOpen] = useState(false);
   const [turns, setTurns] = useState<AssistantTurn[]>([]);
   const [capabilities, setCapabilities] = useState<AssistantHistory["capabilities"] | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [pollError, setPollError] = useState("");
-  const [mode, setMode] = useState<AssistantMode>("chat");
-  const [message, setMessage] = useState("");
+  const guideKey = "sipi-assistant-guide-v1-" + data.sessionId;
+  const [intro, setIntro] = useState(() => {
+    try {
+      return localStorage.getItem(guideKey) !== "seen";
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    if (!intro || loading || loadError) return;
+    try {
+      localStorage.setItem(guideKey, "seen");
+    } catch {
+      /* Storage can be disabled. */
+    }
+  }, [intro, loading, loadError, guideKey]);
   const [promptHint, setPromptHint] = useState(initialMessage || "");
+  const [files, setFiles] = useState<AssistantAttachment[]>([]);
+  const [uploading, setUploading] = useState<{ name: string; percent: number } | null>(null);
+  const [uploadError, setUploadError] = useState("");
+  const [failedFile, setFailedFile] = useState<File | null>(null);
+  const uploadController = useRef<AbortController | null>(null);
+  const [deletingMessage, setDeletingMessage] = useState<string | null>(null);
   const [clearOpen, setClearOpen] = useState(false);
   const [reload, setReload] = useState(0);
   const action = useAction();
@@ -82,20 +158,23 @@ function AssistantChat({
     message: string;
     mode: AssistantMode;
     status: "running";
+    attachments: AssistantAttachment[];
   } | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
+  const retryConnection = useRef<HTMLButtonElement>(null);
   const request = useRef<{
     id: string;
     text: string;
     mode: AssistantMode;
+    attachmentIds: string[];
     controller: AbortController;
     cancelled: AssistantTurn | null;
   } | null>(null);
   const pending = turns.find(inFlight);
   const pendingId = pending?.id;
   const processing = pending || sending;
-  const busy = action.busy || cancellation.busy || !!pending;
+  const busy = action.busy || cancellation.busy || !!pending || !!uploading;
   const ready = mode === "logo" ? capabilities?.imagesReady : capabilities?.chatReady;
   const updateTurn = useCallback((turn: AssistantTurn) => {
     setTurns((old) =>
@@ -112,6 +191,11 @@ function AssistantChat({
       .then((history) => {
         if (!active) return;
         setTurns(history.turns);
+        setFiles(
+          (history.pendingAttachments || []).filter(
+            (file) => !initialAttachmentId || file.id === initialAttachmentId,
+          ),
+        );
         setCapabilities(history.capabilities);
         setLoadError("");
       })
@@ -124,7 +208,7 @@ function AssistantChat({
     return () => {
       active = false;
     };
-  }, [projectId, reload]);
+  }, [projectId, reload, initialAttachmentId]);
 
   useEffect(() => {
     if (!pendingId) return;
@@ -152,27 +236,93 @@ function AssistantChat({
 
   const last = turns.at(-1);
   useEffect(() => {
-    if (!loading) textarea.current?.focus({ preventScroll: true });
-  }, [loading]);
+    if (!loading && !intro && window.matchMedia("(pointer:fine)").matches)
+      (textarea.current ?? retryConnection.current)?.focus({ preventScroll: true });
+  }, [loading, intro]);
   useEffect(() => {
+    if (intro) return;
     bottom.current?.scrollIntoView({ behavior: "instant", block: "end" });
-  }, [turns.length, last?.status, sending?.id]);
+  }, [
+    turns.length,
+    last?.status,
+    sending?.id,
+    intro,
+    files.length,
+    uploadError,
+    action.error,
+    uploading?.name,
+  ]);
+
+  useEffect(() => () => uploadController.current?.abort(), []);
+
+  const upload = async (file: File) => {
+    setIntro(false);
+    if (busy || files.length >= 3) return;
+    const validation = fileError(file);
+    if (validation) {
+      setUploadError(validation);
+      return;
+    }
+    setUploading({ name: file.name, percent: 0 });
+    setUploadError("");
+    setFailedFile(null);
+    const controller = new AbortController();
+    uploadController.current = controller;
+    try {
+      const item = await client.uploadAssistantAttachment(
+        file,
+        projectId || undefined,
+        (percent) => setUploading({ name: file.name, percent }),
+        controller.signal,
+      );
+      setFiles((previous) =>
+        previous.some((entry) => entry.id === item.id) ? previous : [...previous, item],
+      );
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === "AbortError")) {
+        setUploadError(error instanceof Error ? error.message : "Не удалось прикрепить файл.");
+        setFailedFile(file);
+      }
+    } finally {
+      setUploading(null);
+      uploadController.current = null;
+    }
+  };
+
+  const removeFile = (file: AssistantAttachment) => {
+    void action.run(async () => {
+      await client.deleteAssistantAttachment(file.id);
+      setFiles((previous) => previous.filter((entry) => entry.id !== file.id));
+    });
+  };
 
   const send = (text: string, chosenMode = mode) => {
-    if (!text.trim() || busy || loading) return;
+    const currentText = text.trim() || (files.length ? "Разбери прикреплённые файлы." : "");
+    if (!currentText || busy || loading || !ready || (chosenMode === "tasks" && !projectId)) return;
+    setIntro(false);
+    const attachmentIds = files.map((file) => file.id);
     const previous = request.current;
     const current = {
       id:
-        previous?.text === text.trim() && previous.mode === chosenMode
+        previous?.text === currentText &&
+        previous.mode === chosenMode &&
+        previous.attachmentIds.join() === attachmentIds.join()
           ? previous.id
           : crypto.randomUUID(),
-      text: text.trim(),
+      text: currentText,
+      attachmentIds,
       mode: chosenMode,
       controller: new AbortController(),
       cancelled: null as AssistantTurn | null,
     };
     request.current = current;
-    setSending({ id: current.id, message: current.text, mode: chosenMode, status: "running" });
+    setSending({
+      id: current.id,
+      message: current.text,
+      mode: chosenMode,
+      status: "running",
+      attachments: files,
+    });
     cancellation.setError("");
     void action.run(
       async () => {
@@ -183,6 +333,7 @@ function AssistantChat({
             current.id,
             projectId || undefined,
             current.controller.signal,
+            current.attachmentIds,
           );
         } catch (error) {
           if (current.cancelled) return current.cancelled;
@@ -195,6 +346,7 @@ function AssistantChat({
         updateTurn(turn);
         request.current = null;
         setMessage("");
+        setFiles([]);
         textarea.current?.focus();
       },
     );
@@ -220,25 +372,43 @@ function AssistantChat({
         <button
           type="button"
           className="icon-button"
+          aria-label="Как работает помощник"
+          title="Как работает помощник"
+          onClick={() => {
+            setIntro(false);
+            setHelpOpen(true);
+          }}
+        >
+          <Icon name="help" size={18} />
+        </button>
+        <button
+          type="button"
+          className="icon-button"
           aria-label="Очистить историю помощника"
-          disabled={busy || !turns.length}
+          title="Очистить переписку в выбранном контексте"
+          disabled={busy || (!turns.length && !files.length)}
           onClick={() => setClearOpen(true)}
         >
           <Icon name="trash" size={17} />
         </button>
       </div>
-      <div className="assistant-mode-note">
-        <span className={capabilities?.chatReady ? "live-dot" : "assistant-offline-dot"} />
-        <strong>
-          {loading
-            ? "Подключение…"
-            : capabilities?.chatReady
-              ? "Помощник готов"
-              : "Помощник недоступен"}
-        </strong>
-        <span>
-          {capabilities ? (capabilities.local ? "Локальная модель" : "Облачная модель") : ""}
-        </span>
+      <div className="assistant-modes" role="group" aria-label="Режим помощника">
+        {modes.map((m) => (
+          <button
+            key={m.id}
+            type="button"
+            aria-pressed={mode === m.id}
+            disabled={busy}
+            onClick={() => {
+              setIntro(false);
+              setMode(m.id);
+              setPromptHint("");
+            }}
+          >
+            <Icon name={m.icon} size={15} />
+            {m.label}
+          </button>
+        ))}
       </div>
       <div className="assistant-messages" aria-busy={loading}>
         <FormError error={loadError} />
@@ -248,62 +418,37 @@ function AssistantChat({
           </Button>
         )}
         {loading && <p role="status">Загружаем переписку…</p>}
-        {!loading && !loadError && !turns.length && !sending && (
+        {!loading && !loadError && intro && (
+          <section className="assistant-intro">
+            <h3>Как начать работу</h3>
+            <AssistantGuide
+              cloud={!!capabilities && !capabilities.local}
+              onDone={() => setIntro(false)}
+            />
+          </section>
+        )}
+        {!loading && !loadError && !intro && !turns.length && !sending && (
           <div className="assistant-welcome">
-            <span className="assistant-orb">
-              <Icon name="sparkles" size={28} />
-            </span>
             <h3>С чего начнём?</h3>
             <p>
-              Могу создать проект, добавить задачи на доску или разобраться в том, что уже есть.
+              {mode === "tasks"
+                ? "Опиши результат проекта, чтобы получить список задач для проверки."
+                : mode === "logo"
+                  ? "Опиши символ, цвета и стиль логотипа."
+                  : "Спроси, например, «Какие задачи нужно закончить на этой неделе?»"}
             </p>
-            <div className="assistant-prompts">
-              {[
-                {
-                  title: "Что осталось до сдачи?",
-                  mode: "chat" as const,
-                  icon: "calendar",
-                  text: "Что осталось сделать по проекту? Покажи ближайшие сроки и задачи, которым нужно внимание.",
-                },
-                {
-                  title: projectId ? "Добавить задачи на доску" : "Начать новый проект",
-                  mode: "chat" as const,
-                  icon: "plus",
-                  text: projectId
-                    ? "Создай 5 задач по описанию проекта."
-                    : "Создай проект «Название» — здесь опиши идею. Добавь 5 задач для начала работы.",
-                },
-                {
-                  title: "Идея для логотипа",
-                  mode: "logo" as const,
-                  icon: "image",
-                  text: "Придумай и нарисуй простой логотип по описанию проекта: лаконичный знак, чистый фон, без надписей.",
-                },
-              ].map((p) => (
-                <button
-                  key={p.title}
-                  type="button"
-                  disabled={busy}
-                  onClick={() => {
-                    setMode(p.mode);
-                    setPromptHint(p.text);
-                    textarea.current?.focus();
-                  }}
-                >
-                  <span>
-                    <Icon name={p.icon} size={19} />
-                  </span>
-                  {p.title}
-                  <Icon name="arrow" size={15} />
-                </button>
-              ))}
-            </div>
           </div>
         )}
         {turns.map((turn) => (
           <div className="assistant-turn" key={turn.id}>
             <article className="chat-message chat-user">
               <p className="pre-wrap">{turn.message}</p>
+              <AttachedFiles files={turn.attachments || []} />
+              {!inFlight(turn) && (
+                <Button type="button" variant="ghost" onClick={() => setDeletingMessage(turn.id)}>
+                  Удалить сообщение и ответ
+                </Button>
+              )}
             </article>
             {turn.status === "succeeded" && (
               <article className="chat-message chat-assistant">
@@ -314,6 +459,9 @@ function AssistantChat({
                   <strong>Сипи AI</strong>
                 </div>
                 <p className="pre-wrap">{turn.reply.text}</p>
+                {turn.reply.readOnly && (
+                  <p className="assistant-action-summary">Данные проекта не изменены.</p>
+                )}
                 {turn.reply.created && (
                   <div
                     className="assistant-receipt"
@@ -404,6 +552,7 @@ function AssistantChat({
                   onClick={() => {
                     setMode(turn.mode);
                     setMessage(turn.message);
+                    setFiles(turn.attachments || []);
                     textarea.current?.focus();
                   }}
                 >
@@ -419,6 +568,7 @@ function AssistantChat({
         {sending && !turns.some((turn) => turn.id === sending.id) && (
           <article className="chat-message chat-user">
             <p className="pre-wrap">{sending.message}</p>
+            <AttachedFiles files={sending.attachments} />
           </article>
         )}
         {processing && (
@@ -470,99 +620,152 @@ function AssistantChat({
         )}
         <FormError error={cancellation.error} />
         <FormError error={pollError} />
+        {uploading && (
+          <div className="file-upload-progress" role="status">
+            <span>
+              {uploading.name} · {uploading.percent}%
+            </span>
+            <progress max={100} value={uploading.percent} aria-label="Загрузка файла помощника" />
+            <Button type="button" variant="ghost" onClick={() => uploadController.current?.abort()}>
+              Отменить загрузку
+            </Button>
+          </div>
+        )}
+        <AttachedFiles files={files} onRemove={removeFile} disabled={busy} />
+        <FormError error={uploadError} />
+        {failedFile && !busy && (
+          <Button type="button" variant="ghost" onClick={() => void upload(failedFile)}>
+            Повторить загрузку
+          </Button>
+        )}
+        <FormError error={action.error} />
+        {!!files.length && (
+          <p className="assistant-file-hint">
+            {FILE_FORMATS}. При отправке содержимое файлов получит{" "}
+            {capabilities?.local ? "локальная модель" : "ИИ Cloudflare"}. Для документов
+            используется ограниченный фрагмент текста.
+          </p>
+        )}
+        {ready && mode === "tasks" && !projectId && (
+          <p className="assistant-hint">
+            Выбери проект в поле «Контекст», чтобы подготовить задачи.
+          </p>
+        )}
         <div ref={bottom} />
       </div>
       <div className="assistant-composer">
-        <div className="assistant-modes" role="group" aria-label="Режим помощника">
-          {modes.map((m) => (
-            <button
-              key={m.id}
-              type="button"
-              aria-pressed={mode === m.id}
-              disabled={busy}
-              onClick={() => {
-                setMode(m.id);
-                setPromptHint("");
+        {ready && (
+          <>
+            <div className="assistant-attachment-controls">
+              <label
+                className="btn btn-ghost assistant-file-picker"
+                title="Прикрепить файл"
+                aria-disabled={
+                  busy || loading || !capabilities?.attachmentsReady || files.length >= 3
+                }
+              >
+                <Icon name="paperclip" size={17} /> <span>Прикрепить файл</span>
+                <input
+                  type="file"
+                  accept={FILE_ACCEPT}
+                  aria-label="Прикрепить файл к сообщению"
+                  disabled={busy || loading || !capabilities?.attachmentsReady || files.length >= 3}
+                  onChange={(event) => {
+                    const file = event.target.files?.[0];
+                    event.target.value = "";
+                    if (file) void upload(file);
+                  }}
+                />
+              </label>
+              <span>{message.length}/4000</span>
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                send(message);
               }}
             >
-              <Icon name={m.icon} size={15} />
-              {m.label}
-            </button>
-          ))}
-        </div>
+              <label className="sr-only" htmlFor="assistant-message">
+                Сообщение помощнику
+              </label>
+              <textarea
+                id="assistant-message"
+                ref={textarea}
+                value={message}
+                onChange={(e) => {
+                  setIntro(false);
+                  setMessage(e.target.value);
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+                    e.preventDefault();
+                    send(message);
+                  }
+                }}
+                placeholder={
+                  promptHint ||
+                  (mode === "tasks"
+                    ? "Опиши проект и что нужно подготовить…"
+                    : mode === "logo"
+                      ? "Какой логотип ты представляешь?"
+                      : "Создай проект, добавь задачи или задай вопрос…")
+                }
+                rows={2}
+                maxLength={4000}
+                disabled={busy || loading}
+              />
+              <button
+                className="send-message"
+                disabled={
+                  (!message.trim() && !files.length) ||
+                  busy ||
+                  loading ||
+                  !ready ||
+                  (mode === "tasks" && !projectId)
+                }
+                aria-label="Отправить сообщение"
+              >
+                {action.busy ? <span className="spinner" /> : <Icon name="arrow" size={20} />}
+              </button>
+            </form>
+          </>
+        )}
         {!loading && !ready && !loadError && (
           <div className="assistant-setup-note" role="status">
             {mode === "logo"
               ? "Генератор логотипов сейчас недоступен. Попробуй подключиться позже."
               : "Помощник сейчас недоступен. Попробуй подключиться ещё раз."}
-            <button type="button" disabled={busy} onClick={() => setReload((n) => n + 1)}>
+            <button
+              ref={retryConnection}
+              type="button"
+              disabled={busy}
+              onClick={() => setReload((n) => n + 1)}
+            >
               Проверить подключение
             </button>
           </div>
         )}
-        {mode === "tasks" && !projectId && (
-          <p className="assistant-hint">
-            Выбери проект в поле «Контекст», чтобы подготовить задачи.
-          </p>
-        )}
-        <FormError error={action.error} />
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            send(message);
-          }}
-        >
-          <label className="sr-only" htmlFor="assistant-message">
-            Сообщение помощнику
-          </label>
-          <textarea
-            id="assistant-message"
-            ref={textarea}
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                send(message);
-              }
-            }}
-            placeholder={
-              promptHint ||
-              (mode === "tasks"
-                ? "Опиши проект и что нужно подготовить…"
-                : mode === "logo"
-                  ? "Какой логотип ты представляешь?"
-                  : "Создай проект, добавь задачи или задай вопрос…")
-            }
-            rows={2}
-            maxLength={4000}
-            disabled={busy || loading}
-          />
-          <button
-            className="send-message"
-            disabled={
-              !message.trim() || busy || loading || !ready || (mode === "tasks" && !projectId)
-            }
-            aria-label="Отправить сообщение"
-          >
-            {action.busy ? <span className="spinner" /> : <Icon name="arrow" size={20} />}
-          </button>
-        </form>
-        <div className="assistant-composer-footer">
-          <span>Enter — отправить · Shift+Enter — новая строка</span>
-          <span>{message.length}/4000</span>
-        </div>
-        <p className="assistant-disclaimer">
-          <Icon name="sparkles" size={11} />
-          По просьбе «создай» помощник сразу добавит проект или задачи.
-        </p>
-        {capabilities && !capabilities.local && (
-          <p className="assistant-disclaimer">
-            <Icon name="lock" size={11} />
-            Для ответа Cloudflare получает сообщение и часть данных доступных тебе проектов.
-          </p>
-        )}
       </div>
+      {helpOpen && (
+        <Modal title="Как работает помощник" onClose={() => setHelpOpen(false)}>
+          <AssistantGuide
+            cloud={!!capabilities && !capabilities.local}
+            onDone={() => setHelpOpen(false)}
+          />
+        </Modal>
+      )}
+      {deletingMessage && (
+        <ConfirmDialog
+          title="Удалить сообщение и ответ?"
+          description="Запрос, связанный ответ и сгенерированная картинка исчезнут из истории. Созданные задачи и загруженные файлы сохранятся. Уже переданный провайдеру контекст отозвать нельзя."
+          onClose={() => setDeletingMessage(null)}
+          onConfirm={async () => {
+            await client.deleteAssistantMessage(deletingMessage);
+            setTurns((current) => current.filter((turn) => turn.id !== deletingMessage));
+            setDeletingMessage(null);
+          }}
+        />
+      )}
       {clearOpen && (
         <ConfirmDialog
           title="Очистить переписку?"
@@ -572,6 +775,8 @@ function AssistantChat({
           onConfirm={async () => {
             await client.clearAssistantHistory(projectId || undefined);
             setTurns([]);
+            setFiles([]);
+            setFailedFile(null);
             setClearOpen(false);
           }}
         />
@@ -736,5 +941,41 @@ function DraftPlan({
         <p className="assistant-hint">Сохранить задачи на доску может руководитель проекта.</p>
       )}
     </section>
+  );
+}
+
+function AttachedFiles({
+  files,
+  onRemove,
+  disabled = false,
+}: {
+  files: AssistantAttachment[];
+  onRemove?: (file: AssistantAttachment) => void;
+  disabled?: boolean;
+}) {
+  if (!files.length) return null;
+  return (
+    <ul className="assistant-attached-files" aria-label="Прикреплённые файлы">
+      {files.map((file) => (
+        <li key={file.id}>
+          <Icon name={file.contentType.startsWith("image/") ? "image" : "file"} size={18} />
+          <a href={file.url}>
+            <strong>{file.fileName}</strong>
+            <span>{formatFileSize(file.fileSize)}</span>
+          </a>
+          {onRemove && (
+            <button
+              type="button"
+              className="icon-button"
+              disabled={disabled}
+              onClick={() => onRemove(file)}
+              aria-label={`Убрать файл «${file.fileName}»`}
+            >
+              <Icon name="close" size={16} />
+            </button>
+          )}
+        </li>
+      ))}
+    </ul>
   );
 }

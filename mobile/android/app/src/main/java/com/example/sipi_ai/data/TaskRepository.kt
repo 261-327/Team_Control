@@ -34,18 +34,13 @@ object TaskRepository {
     fun forProject(projectId: Long): List<Task> = mutableTasks.filter { it.projectId == projectId }
 
     /** «Мои задачи» — те, где исполнитель текущий пользователь. */
-    fun mine(): List<Task> = mutableTasks.filter { it.assigneeId == Members.ME_ID }
-    fun unassigned(): List<Task> = mutableTasks.filter { it.assigneeId == null }
+    fun mine(): List<Task> = mutableTasks.filter { TaskStatusPolicy.isAssigned(it) }
+    fun unassigned(): List<Task> = mutableTasks.filter { TaskStatusPolicy.assignees(it).isEmpty() }
 
-    fun canChangeStatus(task: Task): Boolean {
-        val project = ProjectRepository.get(task.projectId) ?: return false
-        // Владелец проекта — всегда может
-        if (project.ownerId == Members.ME_ID) return true
-        // Назначенный исполнитель — может менять свой статус
-        if (task.assigneeId == Members.ME_ID) return true
-        // Любой участник — может брать БЕЗИСПОЛНИТЕЛЕМ задачи (взять в работу)
-        return task.assigneeId == null && project.memberIds.contains(Members.ME_ID)
-    }
+    fun allowedStatuses(task: Task): List<TaskStatus> = TaskStatusPolicy.allowed(task, ProjectRepository.get(task.projectId))
+    fun canMove(task: Task, next: TaskStatus): Boolean = next in allowedStatuses(task)
+    fun canChangeStatus(task: Task): Boolean = allowedStatuses(task).isNotEmpty()
+    fun canTakeTask(task: Task): Boolean = TaskStatusPolicy.canTake(task, ProjectRepository.get(task.projectId))
 
     /** Взять неназначенную задачу: назначить на текущего пользователя и сменить статус на IN_PROGRESS */
     fun takeTask(taskId: Long): Boolean {
@@ -83,7 +78,7 @@ object TaskRepository {
 
     fun belongsTo(task: Task, tab: TaskTab): Boolean = when (tab) {
         TaskTab.ALL -> true
-        TaskTab.UNASSIGNED -> task.assigneeId == null
+        TaskTab.UNASSIGNED -> TaskStatusPolicy.assignees(task).isEmpty()
         TaskTab.URGENT -> isUrgent(task)
         TaskTab.TODO -> task.status == TaskStatus.TODO && !isUrgent(task)
         TaskTab.IN_PROGRESS -> task.status == TaskStatus.IN_PROGRESS && !isUrgent(task)

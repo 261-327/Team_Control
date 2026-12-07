@@ -1,6 +1,8 @@
 import type { DataClient } from "./contracts";
 import type {
   AuthChallenge,
+  MeetingRecording,
+  MeetingRecordings,
   Database,
   Invitation,
   Project,
@@ -11,6 +13,7 @@ import type {
   TaskInput,
   Material,
   AssistantMode,
+  AssistantAttachment,
   AssistantDraft,
   AssistantTurn,
   AssistantHistory,
@@ -31,11 +34,21 @@ const empty = (): Snapshot => ({
   invitations: [],
   connectionError: "",
 });
+class ApiRequestError extends Error {
+  constructor(
+    public readonly status: number,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
 class HttpClient implements DataClient {
   private snapshot: Snapshot | null = null;
   private listeners = new Set<() => void>();
   private started = false;
   private revision = 0;
+  private fileRequests = new WeakMap<File, string>();
   private authRevision = 0;
   private mutations: Promise<void> = Promise.resolve();
   private refreshing: Promise<void> | null = null;
@@ -86,7 +99,10 @@ class HttpClient implements DataClient {
           this.revision++;
           this.publish(empty());
         }
-        throw new Error(data?.error?.message || "Не удалось выполнить запрос. Попробуйте ещё раз.");
+        throw new ApiRequestError(
+          response.status,
+          data?.error?.message || "Не удалось выполнить запрос. Попробуйте ещё раз.",
+        );
       }
       return data as T;
     } catch (error) {
@@ -144,6 +160,32 @@ class HttpClient implements DataClient {
     );
     return pending;
   }
+  recordings = (projectId: string) =>
+    this.request<MeetingRecordings>(`projects/${projectId}/recordings/`);
+  recording = (id: string) => this.request<{ recording: MeetingRecording }>(`recordings/${id}/`);
+  uploadRecording = (
+    projectId: string,
+    title: string,
+    file: File,
+    onProgress: (percent: number) => void,
+    signal?: AbortSignal,
+  ) =>
+    this.upload<{ recording: MeetingRecording; snapshot?: Database }>(
+      `projects/${projectId}/recordings/upload/`,
+      { title, file },
+      onProgress,
+      signal,
+    );
+  saveTranscript = (id: string, transcript: string, revision: number) =>
+    this.request<{ recording: MeetingRecording }>(`recordings/${id}/`, "PATCH", {
+      transcript,
+      revision,
+    });
+  retryRecording = (id: string) =>
+    this.request<{ recording: MeetingRecording }>(`recordings/${id}/retry/`, "POST", {});
+  deleteRecording = async (id: string) => {
+    await this.request(`recordings/${id}/`, "DELETE");
+  };
   requestCode = (username: string, password: string) =>
     this.request<AuthChallenge>("auth/login", "POST", { username, password });
   resendCode = () => this.request<AuthChallenge>("auth/resend", "POST", {});
@@ -188,9 +230,46 @@ class HttpClient implements DataClient {
       "POST",
       { action, role },
     );
+  requestEmailChange = (email: string, password: string) =>
+    this.request<{ expiresAt: string; resendAt: string }>("profile/email-change", "POST", {
+      email,
+      password,
+    });
+  confirmEmailChange = async (code: string) => {
+    const result = await this.request<{ snapshot: Database }>(
+      "profile/email-change/confirm",
+      "POST",
+      { code },
+    );
+    this.revision++;
+    this.publish(result.snapshot);
+  };
   updateProfile = async (name: string, bio: string) => {
     await this.mutate("profile", "PATCH", { name, bio });
   };
+  claimTask = async (taskId: string) => {
+    await this.mutate(`tasks/${taskId}/claim`, "POST", {});
+  };
+  taskTransfers = (taskId: string) =>
+    this.request<{ requests: import("@/types/domain").TaskTransferRequest[] }>(
+      `tasks/${taskId}/transfer-requests`,
+    );
+  requestTaskTransfer = (taskId: string, recipientId: string) =>
+    this.request<{ requests: import("@/types/domain").TaskTransferRequest[] }>(
+      `tasks/${taskId}/transfer-requests`,
+      "POST",
+      { recipientId },
+    );
+  respondTaskTransfer = (
+    taskId: string,
+    requestId: string,
+    action: "accept" | "decline" | "cancel",
+  ) =>
+    this.mutate<{ requests: import("@/types/domain").TaskTransferRequest[] }>(
+      `tasks/${taskId}/transfer-requests/${requestId}/respond`,
+      "POST",
+      { action },
+    );
   createTask = async (input: TaskInput) =>
     (await this.mutate<{ task: Task }>("tasks", "POST", input)).task;
   updateTask = async (id: string, input: TaskInput) => {
@@ -204,6 +283,22 @@ class HttpClient implements DataClient {
   };
   deleteTask = async (id: string) => {
     await this.mutate(`tasks/${id}`, "DELETE");
+  };
+  editComment = async (taskId: string, commentId: string, text: string, originalText: string) => {
+    await this.mutate(`tasks/${taskId}/comments/${commentId}`, "PATCH", { text, originalText });
+  };
+  deleteComment = async (taskId: string, commentId: string) => {
+    const response = await this.request<{ snapshot: Database }>(
+      `tasks/${taskId}/comments/${commentId}`,
+      "DELETE",
+    );
+    this.publish(response.snapshot);
+  };
+  deleteAssistantMessage = async (turnId: string) => {
+    await this.request(`assistant/turns/${turnId}/message`, "DELETE");
+  };
+  addCommentFile = async (taskId: string, text: string, file: File, requestId: string) => {
+    await this.upload(`tasks/${taskId}/comments/files/`, { text, file, requestId }, () => {});
   };
   addComment = async (taskId: string, text: string) => {
     await this.mutate(`tasks/${taskId}/comments`, "POST", { text });
@@ -241,6 +336,25 @@ class HttpClient implements DataClient {
   directory = async (query: string) =>
     (await this.request<{ projects: Project[] }>(`directory?q=${encodeURIComponent(query)}`))
       .projects;
+  updateProjectDescription = async (id: string, description: string) =>
+    await this.mutate<{ project: Project; snapshot: Snapshot }>(
+      `projects/${id}/description/`,
+      "PATCH",
+      {
+        description,
+      },
+    );
+  readComments = async (taskId: string, lastCommentId: string) => {
+    await this.mutate(`tasks/${taskId}/comments/read`, "POST", { lastCommentId });
+    window.dispatchEvent(new Event("comments-changed"));
+  };
+  updateMemberRole = async (projectId: string, userId: string, role: RoleInput) => {
+    await this.mutate(`projects/${projectId}/members/${userId}/role`, "PATCH", role);
+  };
+  inviteColleague = async (projectId: string, connectionId: string) => {
+    await this.request(`colleagues/${connectionId}/invite`, "POST", { projectId });
+    await this.refresh();
+  };
   updateMyRole = async (projectId: string, role: RoleInput) => {
     await this.mutate(`projects/${projectId}/my-role`, "PATCH", role);
   };
@@ -279,6 +393,150 @@ class HttpClient implements DataClient {
   deleteMaterial = async (id: string) => {
     await this.mutate(`materials/${id}`, "DELETE");
   };
+  createColumn = async (projectId: string, name: string, limit: number) => {
+    await this.mutate(`projects/${projectId}/columns`, "POST", { name, limit });
+  };
+  private upload<T extends { snapshot?: Database }>(
+    path: string,
+    input: Record<string, string | File>,
+    onProgress: (percent: number) => void,
+    signal?: AbortSignal,
+  ): Promise<T> {
+    const authRevision = this.authRevision;
+    const pending = this.mutations.then(() => {
+      if (authRevision !== this.authRevision)
+        throw new Error("Сессия изменилась. Открой форму заново.");
+      this.revision++;
+      return new Promise<T>((resolve, reject) => {
+        if (signal?.aborted) {
+          reject(new DOMException("Загрузка отменена.", "AbortError"));
+          return;
+        }
+        const xhr = new XMLHttpRequest();
+        const form = new FormData();
+        for (const [name, value] of Object.entries(input)) form.append(name, value);
+        if (input.file instanceof File && !input.requestId) {
+          const requestId = this.fileRequests.get(input.file) || crypto.randomUUID();
+          this.fileRequests.set(input.file, requestId);
+          form.append("requestId", requestId);
+        }
+        xhr.open("POST", `/api/${path}`);
+        xhr.withCredentials = true;
+        xhr.timeout = 90000;
+        xhr.setRequestHeader("Accept", "application/json");
+        const csrf = document.cookie
+          .split("; ")
+          .find((item) => item.startsWith("csrftoken="))
+          ?.split("=")
+          .slice(1)
+          .join("=");
+        if (csrf) xhr.setRequestHeader("X-CSRFToken", decodeURIComponent(csrf));
+        const abort = () => xhr.abort();
+        signal?.addEventListener("abort", abort, { once: true });
+        const cleanup = () => signal?.removeEventListener("abort", abort);
+        xhr.upload.onprogress = (event) => {
+          if (event.lengthComputable) onProgress(Math.round((event.loaded / event.total) * 100));
+        };
+        xhr.onload = () => {
+          cleanup();
+          if (authRevision !== this.authRevision) {
+            reject(new Error("Сессия изменилась. Открой форму заново."));
+            return;
+          }
+          let result: T & { error?: { message?: string } };
+          try {
+            result = JSON.parse(xhr.responseText);
+          } catch {
+            reject(
+              new Error(
+                xhr.status === 413
+                  ? "Размер файла должен быть до 3 МБ."
+                  : "Не удалось прочитать ответ сервера. Проверь список файлов перед повторной загрузкой.",
+              ),
+            );
+            return;
+          }
+          if (xhr.status < 200 || xhr.status >= 300) {
+            if (xhr.status === 401) this.publish(empty());
+            reject(new Error(result.error?.message || "Не удалось загрузить файл."));
+            return;
+          }
+          this.revision++;
+          if (result.snapshot) this.publish(result.snapshot);
+          onProgress(100);
+          resolve(result);
+        };
+        xhr.onerror = () => {
+          cleanup();
+          reject(
+            new Error(
+              "Не удалось связаться с сервером. Проверь подключение и список файлов перед повторной загрузкой.",
+            ),
+          );
+        };
+        xhr.ontimeout = () => {
+          cleanup();
+          reject(
+            new Error(
+              "Загрузка заняла слишком много времени. Проверь список файлов перед повторной попыткой.",
+            ),
+          );
+        };
+        xhr.onabort = () => {
+          cleanup();
+          reject(new DOMException("Загрузка отменена.", "AbortError"));
+        };
+        xhr.send(form);
+      });
+    });
+    this.mutations = pending.then(
+      () => undefined,
+      () => undefined,
+    );
+    return pending;
+  }
+  uploadMaterialFile = async (
+    projectId: string,
+    input: { title: string; description: string; file: File; taskId?: string },
+    onProgress: (percent: number) => void,
+    signal?: AbortSignal,
+  ) => {
+    await this.upload(
+      `projects/${encodeURIComponent(projectId)}/materials/files/`,
+      {
+        file: input.file,
+        title: input.title,
+        description: input.description,
+        ...(input.taskId ? { taskId: input.taskId } : {}),
+      },
+      onProgress,
+      signal,
+    );
+  };
+  uploadAssistantAttachment = async (
+    file: File,
+    projectId: string | undefined,
+    onProgress: (percent: number) => void,
+    signal?: AbortSignal,
+  ) => {
+    const response = await this.upload<{ attachment: AssistantAttachment; snapshot?: Database }>(
+      "assistant/attachments/",
+      { file, ...(projectId ? { projectId } : {}) },
+      onProgress,
+      signal,
+    );
+    return response.attachment;
+  };
+  deleteAssistantAttachment = async (id: string) => {
+    try {
+      await this.request(`assistant/attachments/${encodeURIComponent(id)}/`, "DELETE");
+    } catch (error) {
+      if (!(error instanceof ApiRequestError && error.status === 404)) throw error;
+    }
+  };
+  removeColumn = async (projectId: string, id: Status, target: string) => {
+    await this.mutate(`projects/${projectId}/columns/${id}/remove`, "POST", { target });
+  };
   updateColumn = async (projectId: string, id: Status, name: string, limit: number) => {
     await this.mutate(`projects/${projectId}/columns/${id}`, "PATCH", { name, limit });
   };
@@ -298,13 +556,14 @@ class HttpClient implements DataClient {
     requestId: string,
     projectId?: string,
     signal?: AbortSignal,
+    attachmentIds: string[] = [],
   ) => {
     const authRevision = this.authRevision;
     const revision = this.revision;
     const result = await this.request<{ turn: AssistantTurn; snapshot?: Database }>(
       "assistant",
       "POST",
-      { message, projectId, mode, requestId },
+      { message, projectId, mode, requestId, attachmentIds },
       290000,
       signal,
     );

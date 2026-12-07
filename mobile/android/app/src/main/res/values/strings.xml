@@ -70,10 +70,10 @@
     <string name="task_submit_confirm_message">Передать задачу «%1$s» на проверку?</string>
     <string name="task_submit_confirm_action">Отправить</string>
     <string name="task_submitted">Задача отправлена на проверку</string>
-    <string name="task_take_confirm_title">Взять задачу в работу?</string>
-    <string name="task_take_confirm_message">Назначить задачу «%1$s» на себя и начать работу?</string>
+    <string name="task_take_confirm_title">Взять задачу на себя?</string>
+    <string name="task_take_confirm_message">Назначить задачу «%1$s» на себя? После назначения можно начать работу.</string>
     <string name="task_take_confirm_action">Взять</string>
-    <string name="task_taken">Задача взята в работу</string>
+    <string name="task_taken">Задача назначена вам</string>
     <string name="task_btn_take">Взять</string>
     <string name="task_show_more">Подробнее</string>
     <string name="task_show_less">Свернуть</string>
@@ -408,6 +408,7 @@
     <string name="password_hide">Скрыть пароль</string>
     <string name="login_go_to_register">Нет аккаунта? Зарегистрироваться</string>
     <string name="login_error_empty_email">Введите почту</string>
+
     <!-- Встречи (расшифровка записей, как в веб-версии) -->
     <string name="project_tab_meetings">Встречи</string>
     <string name="meetings_heading">Встречи</string>
@@ -462,4 +463,7 @@
     <string name="meetings_prompt_summary">Подведи итоги расшифровки встречи ниже: решения, открытые вопросы и договорённости. Не добавляй фактов, которых нет в записи.</string>
     <string name="meetings_prompt_tasks">Подготовь черновик задач по расшифровке встречи ниже. Используй только явно обсуждавшиеся поручения, не выдумывай исполнителей и сроки. Ничего не создавай без моего подтверждения.</string>
     <string name="meetings_excerpt_label">Расшифровка:</string>
+
+    <string name="task_start_work">Начать работу</string>
+
 </resources>
