@@ -100,6 +100,14 @@ class AssistantActivity : AppCompatActivity() {
             binding.etMessage.setText(R.string.assistant_suggest_create)
             binding.etMessage.setSelection(binding.etMessage.text.length)
         }
+        // Текст из вкладки «Встречи»: пользователь сам проверяет и отправляет запрос.
+        intent.getStringExtra(EXTRA_PREFILL_TEXT)?.let { prefill ->
+            if (intent.getBooleanExtra(EXTRA_DRAFTS_MODE, false)) {
+                binding.toggleAssistantMode.check(R.id.btnModeDrafts)
+            }
+            binding.etMessage.setText(prefill)
+            binding.etMessage.setSelection(binding.etMessage.text.length)
+        }
         loadHistory()
     }
 
@@ -434,8 +442,18 @@ class AssistantActivity : AppCompatActivity() {
 
     companion object {
         private const val EXTRA_PROJECT_ID = "project_id"
-        fun intent(context: Context, projectId: Long?): Intent = Intent(context, AssistantActivity::class.java).apply {
-            if (projectId != null) putExtra(EXTRA_PROJECT_ID, projectId)
-        }
+        private const val EXTRA_PREFILL_TEXT = "prefill_text"
+        private const val EXTRA_DRAFTS_MODE = "drafts_mode"
+
+        fun intent(context: Context, projectId: Long?): Intent =
+            Intent(context, AssistantActivity::class.java).apply {
+                if (projectId != null) putExtra(EXTRA_PROJECT_ID, projectId)
+            }
+
+        fun withText(context: Context, projectId: Long, text: String, drafts: Boolean): Intent =
+            intent(context, projectId).apply {
+                putExtra(EXTRA_PREFILL_TEXT, text)
+                putExtra(EXTRA_DRAFTS_MODE, drafts)
+            }
     }
 }

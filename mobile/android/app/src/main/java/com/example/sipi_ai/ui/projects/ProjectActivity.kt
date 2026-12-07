@@ -17,6 +17,7 @@ import com.example.sipi_ai.ui.common.openNewTask
 import com.example.sipi_ai.ui.common.projectColorRes
 import com.example.sipi_ai.ui.common.projectSoftColorRes
 import com.google.android.material.tabs.TabLayoutMediator
+import com.example.sipi_ai.ui.meetings.MeetingsFragment
 
 class ProjectActivity : AppCompatActivity() {
 
@@ -86,20 +87,21 @@ class ProjectActivity : AppCompatActivity() {
             0 -> R.string.project_tab_tasks
             1 -> R.string.project_tab_team
             2 -> R.string.project_tab_materials
+            3 -> R.string.project_tab_meetings
             else -> R.string.project_tab_settings
         },
     )
-
     private class ProjectPagerAdapter(
         activity: FragmentActivity,
         private val projectId: Long,
     ) : FragmentStateAdapter(activity) {
-        override fun getItemCount(): Int = 4
+        override fun getItemCount(): Int = 5
 
         override fun createFragment(position: Int): Fragment = when (position) {
             0 -> ProjectTasksFragment.newInstance(projectId)
             1 -> ProjectTeamFragment.newInstance(projectId)
             2 -> ProjectMaterialsFragment.newInstance(projectId)
+            3 -> MeetingsFragment.newInstance(projectId)
             else -> ProjectSettingsFragment.newInstance(projectId)
         }
     }

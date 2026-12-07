@@ -12,10 +12,16 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
+import java.io.File
+import java.io.OutputStream
+import java.util.UUID
 import java.time.Instant
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 import com.example.sipi_ai.ui.register.LoginActivity
+
+/** Тело запроса в готовом виде (например, multipart/form-data). */
+class RawBody(val contentType: String, val length: Long, val write: (OutputStream) -> Unit)
 
 /** Session and CSRF aware client for the Django API shared with the website. */
 object ApiClient {
@@ -104,6 +110,13 @@ object ApiClient {
         }
     )
 
+    /** Обновление с сервера: тот же снимок, что загружается при открытии приложения. */
+    fun refreshSnapshot(userStore: UserStore, done: (Result<Unit>) -> Unit) {
+        loadSnapshot { result ->
+            result.onSuccess { applySnapshot(it, userStore) }
+            done(result.map { Unit })
+        }
+    }
     fun assistantHistory(projectId: Long?, done: (Result<JSONObject>) -> Unit) = request(
         "GET", "assistant" + (projectId?.let { "?projectId=$it" } ?: ""), null, done
     )
@@ -234,6 +247,92 @@ object ApiClient {
             ?: error("Войдите в аккаунт заново, чтобы назначать задачи")
     } else id
 
+    // Расшифровка встреч: те же маршруты, что у веб-версии (projects/:id/recordings/...).
+    fun recordings(projectId: Long, done: (Result<MeetingRecordings>) -> Unit) = request(
+        "GET", "projects/$projectId/recordings/", null,
+        done = { done(it.mapCatching { json -> json.toMeetingRecordings() }) },
+    )
+
+    fun recording(recordingId: String, done: (Result<MeetingRecording>) -> Unit) = request(
+        "GET", "recordings/$recordingId/", null,
+        done = { done(it.mapCatching { json -> json.getJSONObject("recording").toMeetingRecording() }) },
+    )
+
+    fun saveTranscript(
+        recordingId: String,
+        transcript: String,
+        revision: Int,
+        done: (Result<MeetingRecording>) -> Unit,
+    ) = request(
+        "PATCH", "recordings/$recordingId/",
+        JSONObject().put("transcript", transcript).put("revision", revision),
+        done = { done(it.mapCatching { json -> json.getJSONObject("recording").toMeetingRecording() }) },
+    )
+
+    fun retryRecording(recordingId: String, done: (Result<Unit>) -> Unit) = request(
+        "POST", "recordings/$recordingId/retry/", JSONObject(),
+        done = { done(it.map { Unit }) },
+    )
+
+    fun deleteRecording(recordingId: String, done: (Result<Unit>) -> Unit) = request(
+        "DELETE", "recordings/$recordingId/", null,
+        done = { done(it.map { Unit }) },
+    )
+
+    /**
+     * Загрузка аудио multipart/form-data. Поля: requestId (UUID, повтор не создаёт дубликат),
+     * title и file. onProgress вызывается в главном потоке, значения 0..100.
+     */
+    fun uploadRecording(
+        projectId: Long,
+        title: String,
+        file: File,
+        requestId: String,
+        onProgress: (Int) -> Unit,
+        done: (Result<MeetingRecording>) -> Unit,
+    ) {
+        val boundary = "SipiBoundary${UUID.randomUUID()}"
+        val head = buildString {
+            appendFormField(boundary, "requestId", requestId)
+            appendFormField(boundary, "title", title)
+            append("--$boundary\r\n")
+            append("Content-Disposition: form-data; name=\"file\"; filename=\"${file.name}\"\r\n")
+            append("Content-Type: application/octet-stream\r\n\r\n")
+        }.toByteArray(Charsets.UTF_8)
+        val tail = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
+        val total = head.size + file.length() + tail.size
+        val body = RawBody("multipart/form-data; boundary=$boundary", total) { out ->
+            out.write(head)
+            val size = file.length().coerceAtLeast(1L)
+            var sent = 0L
+            var lastPercent = -1
+            file.inputStream().use { input ->
+                val buffer = ByteArray(16 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                    sent += read
+                    val percent = (sent * 100 / size).toInt().coerceAtMost(100)
+                    if (percent != lastPercent) {
+                        lastPercent = percent
+                        main.post { onProgress(percent) }
+                    }
+                }
+            }
+            out.write(tail)
+        }
+        request(
+            "POST", "projects/$projectId/recordings/upload/", null,
+            done = { done(it.mapCatching { json -> json.getJSONObject("recording").toMeetingRecording() }) },
+            readTimeoutMillis = 120_000,
+            rawBody = body,
+        )
+    }
+
+    private fun StringBuilder.appendFormField(boundary: String, name: String, value: String) {
+        append("--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n")
+    }
     private fun delete(path: String, done: (Result<JSONObject>) -> Unit) = request("DELETE", path, null, done)
 
     private fun <T> post(path: String, body: JSONObject, done: (Result<T>) -> Unit, method: String = "POST", map: (JSONObject) -> T) =
@@ -245,6 +344,7 @@ object ApiClient {
         body: JSONObject?,
         done: (Result<JSONObject>) -> Unit,
         readTimeoutMillis: Int = 25000,
+        rawBody: RawBody? = null,
     ) {
         io.execute {
             val result = runCatching {
@@ -262,7 +362,12 @@ object ApiClient {
                     app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("cookies", null)
                         ?.takeIf { it.isNotBlank() }?.let { setRequestProperty("Cookie", it) }
                     csrf?.let { setRequestProperty("X-CSRFToken", it) }
-                    if (body != null) {
+                    if (rawBody != null) {
+                        doOutput = true
+                        setRequestProperty("Content-Type", rawBody.contentType)
+                        setFixedLengthStreamingMode(rawBody.length)
+                        outputStream.use { rawBody.write(it) }
+                    } else if (body != null) {
                         doOutput = true
                         setRequestProperty("Content-Type", "application/json")
                         outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }

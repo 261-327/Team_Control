@@ -22,6 +22,15 @@ import com.google.android.material.snackbar.Snackbar
 import android.view.ViewGroup
 import androidx.core.view.updateLayoutParams
 
+/**
+ * Порядок вкладки «Открыто»: сначала задачи с ближайшим сроком, без срока в конце.
+ * Задачи «На проверке» всегда ниже остальных.
+ */
+private val OPEN_TASKS_ORDER = compareBy<Task>(
+    { it.status == TaskStatus.REVIEW },
+    { it.deadlineMillis ?: Long.MAX_VALUE },
+    { it.createdMillis },
+)
 class TaskFragment : Fragment(R.layout.fragment_task) {
 
     enum class DashboardFilter { OPEN, URGENT, DONE }
@@ -58,6 +67,11 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
 
             recyclerViewTasks.layoutManager = LinearLayoutManager(requireContext())
             recyclerViewTasks.adapter = taskAdapter
+            // Жест «потянуть вниз»: срабатывает только когда список находится в самом верху
+            swipeRefresh.setColorSchemeResources(R.color.mustard)
+            swipeRefresh.setProgressBackgroundColorSchemeResource(R.color.surface_card)
+            swipeRefresh.setOnChildScrollUpCallback { _, _ -> recyclerViewTasks.canScrollVertically(-1) }
+            swipeRefresh.setOnRefreshListener { refreshFromServer() }
         }
         showTasks()
     }
@@ -73,6 +87,12 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
     }
 
     fun refreshTasks() = showTasks()
+    private fun refreshFromServer() {
+        val swipe = binding?.swipeRefresh ?: return
+        ApiClient.refreshSnapshot(UserStore(requireContext())) {
+            swipe.isRefreshing = false
+        }
+    }
 
     fun setDashboardFilter(filter: DashboardFilter?) {
         dashboardFilter = filter
@@ -81,13 +101,18 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
 
     private fun showTasks() {
         val tasks = dashboardFilter?.let { filter ->
-            TaskRepository.mine().filter { task ->
+            val matching = TaskRepository.mine().filter { task ->
                 when (filter) {
                     DashboardFilter.OPEN -> task.status != TaskStatus.DONE
                     DashboardFilter.URGENT -> TaskRepository.isUrgent(task)
                     DashboardFilter.DONE -> task.status == TaskStatus.DONE
                 }
-            }.sortedBy { it.deadlineMillis ?: Long.MAX_VALUE }
+            }
+            if (filter == DashboardFilter.OPEN) {
+                matching.sortedWith(OPEN_TASKS_ORDER)
+            } else {
+                matching.sortedBy { it.deadlineMillis ?: Long.MAX_VALUE }
+            }
         } ?: if (tab == TaskTab.UNASSIGNED) {
             TaskRepository.unassigned().filter { it.status == TaskStatus.TODO }.sortedBy { it.deadlineMillis ?: Long.MAX_VALUE }
         } else {
@@ -141,7 +166,7 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
 
     private fun takeTask(task: Task) {
         requireContext().confirmTakeTask(task) {
-            ApiClient.moveTask(task.id, "in_progress", { result ->
+            ApiClient.claimTask(task.id) { result ->
                 result.onSuccess { response ->
                     ApiClient.applySnapshot(response.optJSONObject("snapshot") ?: response, UserStore(requireContext()))
                     // showTasks() вызывается автоматически через LiveData
@@ -151,7 +176,7 @@ class TaskFragment : Fragment(R.layout.fragment_task) {
                 }.onFailure {
                     Snackbar.make(requireView(), it.message ?: "Не удалось взять задачу", Snackbar.LENGTH_LONG).show()
                 }
-            })
+            }
         }
     }
 
