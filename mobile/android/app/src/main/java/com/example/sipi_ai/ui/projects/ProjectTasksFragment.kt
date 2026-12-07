@@ -48,8 +48,7 @@ class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
             canChangeStatus = { task -> TaskRepository.canChangeStatus(task) },
             onTakeTask = { task -> takeTask(task) },
             canTakeTask = { task ->
-                task.status == TaskStatus.TODO && task.assigneeId == null &&
-                ProjectRepository.get(task.projectId)?.memberIds?.contains(Members.ME_ID) == true
+                TaskRepository.canTakeTask(task)
             },
         )
     }
@@ -151,7 +150,7 @@ class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
     }
 
     private fun move(task: Task, status: TaskStatus) {
-        if (!TaskRepository.canChangeStatus(task)) {
+        if (!TaskRepository.canMove(task, status)) {
             Snackbar.make(requireView(), R.string.board_no_permission, Snackbar.LENGTH_LONG).show()
             return
         }
@@ -171,8 +170,13 @@ class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
             response.onSuccess {
                 ApiClient.applyMutation(it, UserStore(requireContext()))
                 render()
-                Snackbar.make(requireView(), getString(R.string.task_moved, getString(status.style.label)), Snackbar.LENGTH_LONG)
-                    .setAction(R.string.action_undo) {
+                val snackbar = Snackbar.make(requireView(), getString(R.string.task_moved, getString(status.style.label)), Snackbar.LENGTH_LONG)
+                val updatedTask = TaskRepository.get(task.id)
+                if (updatedTask != null && TaskRepository.canMove(updatedTask, previous) &&
+                    (task.wireStatus == null || task.wireStatus == previous.toWireStatus())) {
+                    snackbar.setAction(R.string.action_undo) {
+                        val updated = TaskRepository.get(task.id) ?: return@setAction
+                        if (!TaskRepository.canMove(updated, previous)) return@setAction
                         val undoReason = if (status == TaskStatus.REVIEW && previous == TaskStatus.IN_PROGRESS)
                             "Возврат статуса" else null
                         ApiClient.moveTask(task.id, previous.toWireStatus(), { undo ->
@@ -181,7 +185,9 @@ class ProjectTasksFragment : Fragment(R.layout.fragment_project_tasks) {
                                 render()
                             }.onFailure { Snackbar.make(requireView(), it.message ?: "Не удалось отменить перенос", Snackbar.LENGTH_LONG).show() }
                         }, undoReason)
-                    }.show()
+                    }
+                }
+                snackbar.show()
             }.onFailure { Snackbar.make(requireView(), it.message ?: "Не удалось переместить задачу", Snackbar.LENGTH_LONG).show() }
         }, reason)
     }

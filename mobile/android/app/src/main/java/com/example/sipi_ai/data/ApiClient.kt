@@ -314,6 +314,8 @@ object ApiClient {
         var currentName = ""
         var currentEmail = ""
         var currentBio = ""
+        var currentKind = "student"
+        val managedProjects = mutableSetOf<Long>()
         for (i in 0 until users.length()) {
             val u = users.optJSONObject(i) ?: continue
             val id = u.optString("id").toLongOrNull() ?: continue
@@ -322,6 +324,9 @@ object ApiClient {
                 currentName = userNames[id].orEmpty()
                 currentEmail = u.optString("email")
                 currentBio = u.optString("bio")
+                currentKind = u.optString("kind", "student")
+                val scopes = u.optJSONArray("scopeProjectIds")
+                if (scopes != null) for (j in 0 until scopes.length()) scopes.optString(j).toLongOrNull()?.let { managedProjects.add(it) }
             }
         }
         if (currentId != null) userStore.saveIdentity(currentName, currentEmail, currentId.toString())
@@ -330,11 +335,13 @@ object ApiClient {
         val memberships = json.optJSONArray("memberships") ?: JSONArray()
         val memberIdsByProject = mutableMapOf<Long, MutableList<Long>>()
         val ownerByProject = mutableMapOf<Long, Long>()
+        val myRoles = mutableMapOf<Long, String>()
         for (i in 0 until memberships.length()) {
             val m = memberships.optJSONObject(i) ?: continue
             val pid = m.optString("projectId").toLongOrNull() ?: continue
             val uid = m.optString("userId").toLongOrNull() ?: continue
             memberIdsByProject.getOrPut(pid) { mutableListOf() }.add(if (uid == currentId) Members.ME_ID else uid)
+            if (uid == currentId) myRoles[pid] = m.optString("role")
             if (m.optString("role") == "leader") ownerByProject[pid] = if (uid == currentId) Members.ME_ID else uid
         }
 
@@ -359,7 +366,9 @@ object ApiClient {
                 description = p.optString("description"), season = created?.let { season(it) } ?: "",
                 colorIndex = (id % ProjectRepository.COLOR_COUNT).toInt(),
                 memberIds = memberIdsByProject[id].orEmpty().distinct(),
-                ownerId = ownerByProject[id] ?: Members.ME_ID,
+                ownerId = ownerByProject[id] ?: -1L,
+                currentRole = myRoles[id], currentAccountType = currentKind,
+                canManageTasks = ownerByProject[id] == Members.ME_ID || id in managedProjects,
                 materials = materialNamesByProject[id].orEmpty(),
             )
         }, userNames.map { (id, name) -> Member(if (id == currentId) Members.ME_ID else id, name) })
@@ -401,6 +410,11 @@ object ApiClient {
                 authorId = t.optString("createdBy").toLongOrNull()?.let { if (it == currentId) Members.ME_ID else it } ?: Members.ME_ID,
                 createdMillis = parseMillis(t.optString("createdAt")) ?: 0L,
                 comments = commentsByTask[id].orEmpty(), history = eventsByTask[id].orEmpty(),
+                assigneeIds = t.optJSONArray("assigneeIds")?.let { values ->
+                    (0 until values.length()).mapNotNull { index -> values.optString(index).toLongOrNull() }
+                        .map { if (it == currentId) Members.ME_ID else it }.distinct()
+                },
+                wireStatus = t.optString("status"),
             )
         })
     }

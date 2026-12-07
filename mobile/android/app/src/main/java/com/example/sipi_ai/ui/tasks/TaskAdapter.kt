@@ -26,6 +26,7 @@ class TaskAdapter(
     private val onClick: ((Task) -> Unit)? = null,
     private val onTakeTask: ((Task) -> Unit)? = null,
     private val calendarPresentation: Boolean = false,
+    private val onStartTask: ((Task) -> Unit)? = null,
 ) : ListAdapter<Task, TaskAdapter.TaskViewHolder>(TaskDiff) {
 
     private val expandedTaskIds = mutableSetOf<Long>()
@@ -98,14 +99,17 @@ class TaskAdapter(
 
             // Кнопка "Взять" для неназначенных TODO задач
             val canTake = onTakeTask != null &&
-                task.status == TaskStatus.TODO && task.assigneeId == null
+                TaskRepository.canTakeTask(task)
             binding.btnTakeTask.isVisible = canTake
             binding.btnTakeTask.setOnClickListener { onTakeTask?.invoke(task) }
 
-            val canSubmit = onSubmitForReview != null &&
-                task.status != TaskStatus.REVIEW && task.status != TaskStatus.DONE
-            binding.btnSubmitReview.isVisible = canSubmit
-            binding.btnSubmitReview.setOnClickListener { onSubmitForReview?.invoke(task) }
+            val canSubmit = onSubmitForReview != null && TaskRepository.canMove(task, TaskStatus.REVIEW)
+            val canStart = onStartTask != null && TaskRepository.canMove(task, TaskStatus.IN_PROGRESS) && task.status == TaskStatus.TODO
+            binding.btnSubmitReview.isVisible = canSubmit || canStart
+            binding.btnSubmitReview.text = context.getString(if (canStart) R.string.task_start_work else R.string.task_submit_for_review)
+            binding.btnSubmitReview.setOnClickListener {
+                if (canStart) onStartTask?.invoke(task) else if (canSubmit) onSubmitForReview?.invoke(task)
+            }
             binding.rowActions.isVisible = binding.tvFilesInfo.isVisible || binding.btnTakeTask.isVisible || binding.btnSubmitReview.isVisible
 
             binding.root.setOnClickListener { onClick?.invoke(task) }
