@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "git": {
+    "deploymentEnabled": {
+      "peredovitsa-redesign": false
+    }
+  },
   "fluid": true,
   "regions": ["fra1"],
   "services": {
