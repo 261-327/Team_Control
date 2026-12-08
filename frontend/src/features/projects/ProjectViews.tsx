@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ProjectSymbol } from "@/components/ui";
 import { useParams, usePathname, useRouter } from "next/navigation";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useReadyData } from "@/providers/DataProvider";
@@ -843,6 +844,44 @@ function InviteDialog({ projectId, onClose }: { projectId: string; onClose: () =
     </Modal>
   );
 }
+function ProjectNameForm({ id, name }: { id: string; name: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const action = useAction();
+  const ui = useUi();
+  const value = draft ?? name;
+  return (
+    <form
+      className="panel settings-panel project-name-form"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const nextName = value.trim();
+        if (!nextName || nextName === name) return;
+        void action.run(
+          () => client.renameProject(id, nextName),
+          () => {
+            setDraft(null);
+            ui.notify("Название проекта сохранено");
+          },
+        );
+      }}
+    >
+      <Field label="Название проекта" required>
+        <input
+          value={value}
+          onChange={(event) => setDraft(event.target.value)}
+          maxLength={255}
+          required
+          disabled={action.busy}
+        />
+      </Field>
+      <FormError error={action.error} />
+      <Button loading={action.busy} disabled={!value.trim() || value.trim() === name}>
+        Сохранить название
+      </Button>
+    </form>
+  );
+}
+
 export function ProjectSettingsView() {
   const { projectId } = useParams<{ projectId: string }>();
   const data = useReadyData();
@@ -852,6 +891,7 @@ export function ProjectSettingsView() {
   const manage = canManage(data, projectId);
   const [column, setColumn] = useState<Status | "new" | null>(null);
   const [confirm, setConfirm] = useState("");
+  const iconAction = useAction();
   const [showAssignmentConfirm, setShowAssignmentConfirm] = useState(false);
   const [confirmCoordinatorDemotion, setConfirmCoordinatorDemotion] = useState(false);
   const currentLeaderId =
@@ -914,58 +954,107 @@ export function ProjectSettingsView() {
         ))}
       </section>
       {manage && (
-        <section className="panel settings-panel">
-          <h2>Назначения проекта</h2>
-          <p className="muted" style={{ marginBottom: "6px" }}>
-            Измени руководителя или преподавателя проекта.
-          </p>
-          <Field label="Руководитель" required>
-            <select value={selectedLeaderId} onChange={(e) => setLeaderId(e.target.value)} required>
-              <option value="">Выбери руководителя</option>
-              {data.users
-                .filter((u) => u.kind === "student")
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-            </select>
-          </Field>
+        <div className="project-settings-column">
+          <ProjectNameForm key={projectId} id={projectId} name={project.name} />
+          <section className="panel settings-panel">
+            <h2>Назначения проекта</h2>
+            <p className="muted" style={{ marginBottom: "6px" }}>
+              Измени руководителя или преподавателя проекта.
+            </p>
+            <Field label="Руководитель" required>
+              <select
+                value={selectedLeaderId}
+                onChange={(e) => setLeaderId(e.target.value)}
+                required
+              >
+                <option value="">Выбери руководителя</option>
+                {data.users
+                  .filter((u) => u.kind === "student")
+                  .map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
 
-          <Field label="Преподаватель">
-            <select value={selectedTeacherId} onChange={(e) => setTeacherId(e.target.value)}>
-              <option value="">Пока не назначен</option>
-              {data.users
-                .filter((u) => u.kind === "teacher")
-                .map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.name}
-                  </option>
-                ))}
-            </select>
-          </Field>
-          <Button
-            onClick={() => {
-              if (selectedLeaderId === selectedTeacherId && selectedTeacherId !== "") {
-                ui.notify(
-                  "Один человек не может быть одновременно руководителем и преподавателем.",
+            <Field label="Преподаватель">
+              <select value={selectedTeacherId} onChange={(e) => setTeacherId(e.target.value)}>
+                <option value="">Пока не назначен</option>
+                {data.users
+                  .filter((u) => u.kind === "teacher")
+                  .map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+              </select>
+            </Field>
+            <Button
+              onClick={() => {
+                if (selectedLeaderId === selectedTeacherId && selectedTeacherId !== "") {
+                  ui.notify(
+                    "Один человек не может быть одновременно руководителем и преподавателем.",
+                  );
+                  return;
+                }
+
+                setConfirmCoordinatorDemotion(
+                  selectedLeaderIsCoordinator && selectedLeaderId !== currentLeaderId,
                 );
-                return;
-              }
-
-              setConfirmCoordinatorDemotion(
-                selectedLeaderIsCoordinator && selectedLeaderId !== currentLeaderId,
-              );
-              if (!leaderChanged && !teacherChanged) {
-                ui.notify("Изменений нет");
-                return;
-              }
-              setShowAssignmentConfirm(true);
-            }}
-          >
-            Изменить назначения
-          </Button>
-        </section>
+                if (!leaderChanged && !teacherChanged) {
+                  ui.notify("Изменений нет");
+                  return;
+                }
+                setShowAssignmentConfirm(true);
+              }}
+            >
+              Изменить назначения
+            </Button>
+          </section>
+          <section className="panel settings-panel project-icon-settings">
+            <h2>
+              <span className={`project-icon ${project.color}`} aria-hidden="true">
+                <ProjectSymbol project={project} />
+              </span>
+              Значок проекта
+            </h2>
+            <Field label="Готовый значок">
+              <select
+                value={project.iconImage ? "" : project.symbol}
+                disabled={iconAction.busy}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  void iconAction.run(() => client.setProjectIcon(projectId, value));
+                }}
+              >
+                {project.iconImage && (
+                  <option value="" disabled>
+                    Своё изображение
+                  </option>
+                )}
+                <option value="projects">Проект</option>
+                <option value="chart">График</option>
+                <option value="calendar">Календарь</option>
+                <option value="tasks">Задачи</option>
+                <option value="image">Картина</option>
+              </select>
+            </Field>
+            <Field label="Загрузить изображение">
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                disabled={iconAction.busy}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file) void iconAction.run(() => client.setProjectIcon(projectId, file));
+                }}
+              />
+            </Field>
+            <FormError error={iconAction.error} />
+          </section>
+        </div>
       )}
       <section className="panel settings-panel danger-zone">
         <h2>{manage ? "Удаление проекта" : "Участие в проекте"}</h2>

@@ -57,6 +57,11 @@ function getResolvedTheme(theme: ThemePreference): "light" | "dark" {
   return window.matchMedia(mediaQuery).matches ? "dark" : "light";
 }
 
+function applyTheme(resolved: "light" | "dark") {
+  document.documentElement.dataset.theme = resolved;
+  document.documentElement.style.colorScheme = resolved;
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [classic] = useInterfacePreference("classic-type");
   const [shape] = useShapePreference();
@@ -85,8 +90,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     }
     const resolved = getResolvedTheme(nextTheme);
     setResolvedTheme(resolved);
-    document.documentElement.dataset.theme = resolved;
-    document.documentElement.style.colorScheme = resolved;
+    applyTheme(resolved);
     window.dispatchEvent(new Event(THEME_EVENT));
   }, []);
 
@@ -96,8 +100,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       if (theme === "system") {
         const resolved = media.matches ? "dark" : "light";
         setResolvedTheme(resolved);
-        document.documentElement.dataset.theme = resolved;
-        document.documentElement.style.colorScheme = resolved;
+        applyTheme(resolved);
       }
     };
     media.addEventListener("change", syncSystemTheme);
@@ -106,9 +109,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       const storedTheme = getStoredTheme();
       const resolved = getResolvedTheme(storedTheme);
       setResolvedTheme(resolved);
-      document.documentElement.dataset.theme = resolved;
-      document.documentElement.style.colorScheme = resolved;
+      applyTheme(resolved);
     };
+    syncStorage();
     window.addEventListener("storage", syncStorage);
     return () => {
       media.removeEventListener("change", syncSystemTheme);
@@ -120,7 +123,16 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     () => ({ theme, setTheme, resolvedTheme }),
     [theme, setTheme, resolvedTheme],
   );
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
+  return (
+    <ThemeContext.Provider value={value}>
+      <link
+        rel="icon"
+        type="image/png"
+        href={resolvedTheme === "dark" ? "/icons/sipi-dark-192.png" : "/icons/sipi-tab-light.png"}
+      />
+      {children}
+    </ThemeContext.Provider>
+  );
 }
 
 export function useTheme() {

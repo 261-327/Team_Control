@@ -244,6 +244,17 @@ class HttpClient implements DataClient {
     this.revision++;
     this.publish(result.snapshot);
   };
+  uploadAvatar = async (file: File) => {
+    await this.upload("profile/avatar/", { file }, () => {});
+  };
+  renameProject = async (id: string, name: string) => {
+    await this.mutate(`projects/${id}/settings`, "PATCH", { name });
+  };
+  setProjectIcon = async (id: string, value: File | string) => {
+    const input: Record<string, File | string> =
+      typeof value === "string" ? { symbol: value } : { file: value };
+    await this.upload(`projects/${id}/icon/`, input, () => {});
+  };
   updateProfile = async (name: string, bio: string) => {
     await this.mutate("profile", "PATCH", { name, bio });
   };

@@ -30,7 +30,8 @@ def public_project(project):
         "name": project.name,
         "description": project.description,
         "color": COLORS[project.pk % len(COLORS)],
-        "symbol": "projects",
+        "symbol": project.symbol,
+        "iconImage": project.icon_image,
     }
 
 
@@ -213,6 +214,7 @@ def snapshot(request):
                 "email": person.email
                 if person.pk in visible_users
                 else "",
+                "avatar": person.avatar if person.pk in visible_users else "",
                 "bio": person.bio if person.pk in visible_users else "",
                 "color": COLORS[person.pk % len(COLORS)],
                 "kind": person.account_type,

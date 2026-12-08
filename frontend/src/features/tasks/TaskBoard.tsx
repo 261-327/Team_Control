@@ -354,54 +354,51 @@ function BoardCard({
             {task.tag}
           </span>
         )}
-        {targets.length ? (
-          <details
-            ref={menu}
-            name="sipi-task-status"
-            className="task-status-menu"
-            onKeyDown={(event) => {
-              if (event.key === "Escape") {
-                event.preventDefault();
-                event.stopPropagation();
-                menu.current!.open = false;
-                menu.current?.querySelector("summary")?.focus();
-              }
-            }}
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget))
-                event.currentTarget.open = false;
-            }}
-          >
-            <summary aria-label={`Изменить статус задачи «${task.title}»`} title="Изменить статус">
-              <Icon name="more" size={18} />
-            </summary>
-            <div className="task-status-options" role="menu" aria-label="Статус задачи">
-              <span>Статус</span>
-              {labels
-                .map((c) => c.id)
-                .filter((s) => s === task.status || targets.includes(s))
-                .map((status) => (
-                  <button
-                    key={status}
-                    role="menuitem"
-                    disabled={busy || status === task.status}
-                    onClick={() => {
-                      menu.current!.open = false;
-                      onMove(status);
-                    }}
-                  >
-                    <span className={`status-dot status-${status}`} />
-                    {labels.find((c) => c.id === status)?.name || statusLabels[status]}
-                    {status === task.status && <Icon name="check" size={14} />}
-                  </button>
-                ))}
-            </div>
-          </details>
-        ) : (
-          <span className="card-read-only" title="Просмотр задачи">
-            <Icon name="upRight" size={15} />
-          </span>
-        )}
+        <details
+          ref={menu}
+          name="sipi-task-status"
+          className="task-status-menu"
+          onKeyDown={(event) => {
+            if (event.key === "Escape") {
+              event.preventDefault();
+              event.stopPropagation();
+              menu.current!.open = false;
+              menu.current?.querySelector("summary")?.focus();
+            }
+          }}
+          onBlur={(event) => {
+            if (!event.currentTarget.contains(event.relatedTarget))
+              event.currentTarget.open = false;
+          }}
+        >
+          <summary aria-label={`Действия с задачей «${task.title}»`} title="Действия с задачей">
+            <Icon name="more" size={18} />
+          </summary>
+          <div className="task-status-options" role="menu" aria-label="Действия с задачей">
+            <Link role="menuitem" href={`/projects/${task.projectId}/tasks/${task.id}`}>
+              <Icon name="settings" size={16} /> Настройки задачи
+            </Link>
+            {targets.length > 0 && <span>Статус</span>}
+            {labels
+              .map((c) => c.id)
+              .filter((s) => targets.length > 0 && (s === task.status || targets.includes(s)))
+              .map((status) => (
+                <button
+                  key={status}
+                  role="menuitem"
+                  disabled={busy || status === task.status}
+                  onClick={() => {
+                    menu.current!.open = false;
+                    onMove(status);
+                  }}
+                >
+                  <span className={`status-dot status-${status}`} />
+                  {labels.find((c) => c.id === status)?.name || statusLabels[status]}
+                  {status === task.status && <Icon name="check" size={14} />}
+                </button>
+              ))}
+          </div>
+        </details>
       </div>
       <Link
         className="task-card-link"

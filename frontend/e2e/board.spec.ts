@@ -18,10 +18,10 @@ test("Django persists dragging, status changes, ordering, and rejects full colum
   await expect(column("in_progress").locator(`[data-task-id="${first}"]`)).toHaveCount(1);
   await page.reload();
   await expect(column("in_progress").locator(`[data-task-id="${first}"]`)).toHaveCount(1);
-  await card(first).getByLabel("Изменить статус задачи «Первая задача»").click();
+  await card(first).getByLabel("Действия с задачей «Первая задача»").click();
   await card(first).getByRole("menuitem", { name: "На проверке", exact: true }).click();
   await expect(column("in_review").locator(`[data-task-id="${first}"]`)).toHaveCount(1);
-  await card(first).getByLabel("Изменить статус задачи «Первая задача»").click();
+  await card(first).getByLabel("Действия с задачей «Первая задача»").click();
   await card(first).getByRole("menuitem", { name: "В работе", exact: true }).click();
   await page.getByLabel("Что нужно доработать?").fill("Уточнить первый сценарий.");
   await page.getByRole("button", { name: "Вернуть в работу", exact: true }).click();
@@ -43,4 +43,7 @@ test("Django persists dragging, status changes, ordering, and rejects full colum
   await expect(column("todo").locator(`[data-task-id="${second}"]`)).toHaveCount(1);
   await page.reload();
   await expect(column("todo").locator(`[data-task-id="${second}"]`)).toHaveCount(1);
+  await card(first).getByLabel("Действия с задачей «Первая задача»").click();
+  await card(first).getByRole("menuitem", { name: "Настройки задачи" }).click();
+  await expect(page).toHaveURL(new RegExp(`/projects/${pid}/tasks/${first}$`));
 });

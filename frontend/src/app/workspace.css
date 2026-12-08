@@ -861,7 +861,7 @@ h3 {
   height: 32px;
   color: #666b63;
 }
-.task-status-options > button {
+.task-status-options > :is(button, a) {
   color: #636363;
   font-size: 14px;
   min-height: 40px;
