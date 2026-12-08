@@ -22,6 +22,7 @@ import {
 import { Icon } from "@/components/ui/Icon";
 import { dateLabel } from "@/lib/format";
 import { FILE_ACCEPT, fileError, formatFileSize } from "@/lib/attachments";
+import { TaskClaimActions } from "./TaskClaimActions";
 import { TaskAttachments } from "./TaskAttachments";
 import { Deadline, StatusBadge } from "./TaskViews";
 
@@ -207,6 +208,7 @@ export function TaskDetailView() {
           </div>
         )}
       </div>
+      <TaskClaimActions task={task} />
       <div className="task-detail-grid">
         <div>
           {(transitions.length > 0 ||

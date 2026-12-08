@@ -17,4 +17,7 @@ data class Project(
     val ownerId: Long = Members.ME_ID,
     /** Имена файлов, добавленных во вкладку «Материалы». */
     val materials: List<ProjectMaterial> = emptyList(),
+    val currentRole: String? = if (ownerId == Members.ME_ID) "leader" else if (Members.ME_ID in memberIds) "member" else null,
+    val currentAccountType: String = "student",
+    val canManageTasks: Boolean = ownerId == Members.ME_ID,
 )

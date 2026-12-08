@@ -1,5 +1,10 @@
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="ru">
     <string name="app_name">SIPI_AI</string>
+    <string name="startup_loading">Загружаем твои проекты и задачи…</string>
+    <string name="startup_error">Не удалось подключиться к серверу: %1$s</string>
+    <string name="startup_network_error">проверь подключение к интернету</string>
+    <string name="startup_retry">Повторить</string>
+    <string name="startup_open_login">Перейти ко входу</string>
 
     <string name="navigation_drawer_open">Открыть меню</string>
     <string name="navigation_drawer_close">Закрыть меню</string>
@@ -17,6 +22,11 @@
     <string name="tab_todo">К выполнению</string>
     <string name="tab_done">Готово</string>
     <string name="nav_todo">К работе</string>
+    <string name="nav_bottom_projects">Проекты</string>
+    <string name="nav_bottom_calendar">Календарь</string>
+    <string name="nav_bottom_ai">ИИ</string>
+    <string name="board_no_permission">Статус меняет руководитель или исполнитель задачи</string>
+
 
     <string name="status_urgent">Срочно</string>
     <string name="status_in_progress">В работе</string>
@@ -34,6 +44,18 @@
     <string name="register_submit">Зарегистрироваться</string>
     <string name="register_error_empty_fields">Заполните все обязательные поля</string>
     <string name="register_success">Регистрация успешна!</string>
+    <string name="login_forgot_password">Забыли пароль?</string>
+    <string name="verify_resend_code">Отправить код повторно</string>
+    <string name="verify_resend_wait">Отправить код повторно через %1$d с</string>
+    <string name="verify_code_resent">Новый код отправлен на почту</string>
+    <string name="verify_resend_error">Не удалось отправить код повторно</string>
+    <string name="reset_title">Восстановление пароля</string>
+    <string name="reset_description">Укажи почту аккаунта. Мы отправим письмо со ссылкой для создания нового пароля.</string>
+    <string name="reset_submit">Отправить ссылку</string>
+    <string name="reset_back_to_login">Вернуться ко входу</string>
+    <string name="reset_invalid_email">Введите корректный адрес почты</string>
+    <string name="reset_email_sent">Если аккаунт с такой почтой существует, мы отправили письмо. Открой ссылку в письме, чтобы задать новый пароль.</string>
+    <string name="reset_request_error">Не удалось запросить восстановление пароля</string>
 
     <string name="tasks_empty">Задач нет</string>
     <string name="tasks_empty_hint">Здесь появятся задачи с этим статусом</string>
@@ -44,12 +66,21 @@
     <string name="task_deadline">Сдать до %1$s</string>
     <string name="task_sent_for_review">Отправлено на проверку</string>
     <string name="task_submit_for_review">На проверку</string>
+    <string name="task_submit_confirm_title">Отправить на проверку?</string>
+    <string name="task_submit_confirm_message">Передать задачу «%1$s» на проверку?</string>
+    <string name="task_submit_confirm_action">Отправить</string>
     <string name="task_submitted">Задача отправлена на проверку</string>
+    <string name="task_take_confirm_title">Взять задачу на себя?</string>
+    <string name="task_take_confirm_message">Назначить задачу «%1$s» на себя? После назначения можно начать работу.</string>
+    <string name="task_take_confirm_action">Взять</string>
+    <string name="task_taken">Задача назначена вам</string>
+    <string name="task_btn_take">Взять</string>
     <string name="task_show_more">Подробнее</string>
     <string name="task_show_less">Свернуть</string>
     <string name="task_assignee_description">Исполнитель</string>
 
     <string name="deadline_expired">Дедлайн истёк</string>
+    <string name="task_overdue_label">Просрочено</string>
     <string name="deadline_last_day">Сегодня последний день</string>
     <string name="deadline_days_left_one">Остался %1$d день</string>
     <string name="deadline_days_left_few">Осталось %1$d дня</string>
@@ -59,6 +90,10 @@
     <string name="calendar_next_month">Следующий месяц</string>
     <string name="calendar_no_tasks">На этот день задач нет</string>
     <string name="calendar_task_dot" translatable="false">•</string>
+    <string name="calendar_legend_urgent">Срочно /\nпросрочено</string>
+    <string name="calendar_legend_soon">1–3 дня</string>
+    <string name="calendar_legend_later">Позже 3 дней</string>
+    <string name="calendar_legend_completed">Проверка /\nготово</string>
     <string name="weekday_mon">Пн</string>
     <string name="weekday_tue">Вт</string>
     <string name="weekday_wed">Ср</string>
@@ -70,6 +105,7 @@
     <string name="profile_avatar_description">Аватар профиля</string>
     <string name="profile_name_missing">Имя не указано</string>
     <string name="profile_email_missing">Email не указан</string>
+    <string name="character_count">%1$d/%2$d</string>
 
     <!-- Навигация и общие -->
     <string name="nav_tasks">Мои задачи</string>
@@ -92,11 +128,11 @@
     <string name="action_close">Закрыть</string>
     <string name="assistant_fab">Сипи AI</string>
     <string name="help_title">Сипи — проекты и задачи</string>
-    <string name="help_message">Трекер проектной деятельности Московского Политеха.\n\nЗадачи проходят путь: К выполнению → В работе → На проверке → Готово. Задачи со сроком в ближайшие 2 дня и просроченные попадают на вкладку «Срочно».\n\nСипи AI подскажет, что осталось до сдачи, и поможет создать проект или черновик задач.</string>
+    <string name="help_message">Трекер проектной деятельности Московского Политеха.\n\nЗадачи проходят путь: К выполнению → В работе → На проверке → Готово. Задачи со сроком в ближайшие 24 часа и просроченные попадают на вкладку «Срочно».\n\nСипи AI подскажет, что осталось до сдачи, и поможет создать проект или черновик задач.</string>
 
     <!-- Мои задачи: статистика -->
     <string name="stat_open">Открыто</string>
-    <string name="stat_today">На сегодня</string>
+    <string name="stat_today">Срочно</string>
     <string name="stat_overdue">Просрочено</string>
     <string name="stat_done">Завершено</string>
     <string name="stat_in_progress_and_plans">В работе и в планах</string>
@@ -180,6 +216,8 @@
     <string name="project_name_hint">Название проекта</string>
     <string name="project_description_hint">Краткое описание</string>
     <string name="project_error_name">Введите название проекта</string>
+    <string name="project_custom_role_hint">Укажите свою роль</string>
+    <string name="project_error_custom_role">Введите свою роль</string>
     <string name="project_created">Проект создан</string>
     <string-array name="project_roles">
         <item>Разработчик</item>
@@ -187,6 +225,7 @@
         <item>Аналитик</item>
         <item>Безопасник</item>
         <item>Тестировщик</item>
+        <item>Другое</item>
     </string-array>
     <string-array name="project_role_values">
         <item>developer</item>
@@ -194,6 +233,7 @@
         <item>analyst</item>
         <item>security</item>
         <item>tester</item>
+        <item>other</item>
     </string-array>
     <string-array name="project_specializations">
         <item>Бекенд</item>
@@ -240,6 +280,7 @@
     <string name="material_url_hint">Ссылка, начиная с https://</string>
     <string name="materials_from_task">Из задачи %1$s</string>
     <string name="materials_added">Добавлено вручную</string>
+    <string name="material_open_error">Не удалось открыть ссылку: на устройстве нет подходящего приложения</string>
     <string name="settings_name_label">Название проекта</string>
     <string name="settings_description_label">Описание</string>
     <string name="settings_season_label">Период</string>
@@ -288,6 +329,11 @@
     <string name="profile_saved">Профиль сохранён</string>
     <string name="profile_name_error">Введите имя и фамилию</string>
     <string name="profile_colleagues">Коллеги</string>
+    <string name="profile_theme_section">Оформление</string>
+    <string name="profile_theme_label">Тема приложения</string>
+    <string name="profile_theme_system">Как на телефоне</string>
+    <string name="profile_theme_light">Светлая</string>
+    <string name="profile_theme_dark">Тёмная</string>
     <string name="profile_no_colleagues">Пока никого — пригласи участников в проект</string>
     <string name="profile_logout">Выйти из аккаунта</string>
     <string name="profile_logout_title">Выйти из аккаунта?</string>
@@ -310,21 +356,33 @@
     <string name="assistant_title">Сипи AI</string>
     <string name="assistant_subtitle">Помощник по твоим проектам</string>
     <string name="assistant_context_label">Контекст</string>
-    <string name="assistant_ready">Помощник готов</string>
+    <string name="assistant_ready">ИИ-помощник готов</string>
     <string name="assistant_project_data">Данные проекта</string>
     <string name="assistant_welcome_title">С чего начнём?</string>
     <string name="assistant_welcome_text">Могу создать проект, добавить задачи на доску или разобраться в том, что уже есть.</string>
+    <string name="assistant_intro_greeting">Привет! Я Сипи AI. Помогу разобраться с проектом и задачами.</string>
+    <string name="assistant_intro_modes">Режимы:\n• Помощник — задавай вопросы и проси выполнить действия с проектом.\n• Черновик задач — опиши работу, проверь список и добавь подготовленные задачи.\n• Логотип — опиши идею, и я создам вариант логотипа.</string>
     <string name="assistant_suggest_deadlines">Что осталось до сдачи?</string>
     <string name="assistant_suggest_create">Создай проект «Название» — здесь опиши идею. Добавь 5 задач для начала работы.</string>
     <string name="assistant_mode_assistant">Помощник</string>
     <string name="assistant_mode_drafts">Черновик задач</string>
+    <string name="assistant_mode_logo">Логотип</string>
     <string name="assistant_input_hint_assistant">Создай проект «Название» — здесь опиши идею.\nДобавь 5 задач для начала работы.</string>
     <string name="assistant_input_hint_drafts">Опиши работу — каждая строка станет задачей</string>
+    <string name="assistant_input_hint_logo">Опиши, какой логотип нарисовать</string>
     <string name="assistant_counter">%1$d/4000</string>
     <string name="assistant_footer">По просьбе «создай» помощник сразу добавит проект или задачи.</string>
     <string name="assistant_add_drafts">Добавить %1$d на доску</string>
     <string name="assistant_drafts_added">Задачи добавлены на доску</string>
     <string name="assistant_clear_title">Очистить чат?</string>
+    <string name="assistant_logo_image_description">Сгенерированный концепт логотипа</string>
+    <string name="assistant_connecting">Подключение к помощнику…</string>
+    <string name="assistant_unavailable">ИИ-помощник сейчас недоступен</string>
+    <string name="assistant_logo_unavailable">Генерация логотипов сейчас недоступна</string>
+    <string name="assistant_pending">Готовлю ответ…</string>
+    <string name="assistant_cancelled">Запрос отменён.</string>
+    <string name="assistant_select_project">Сначала выбери проект в поле «Контекст».</string>
+    <string name="assistant_clear_message">Переписка, черновики и изображения будут удалены. Созданные задачи останутся на доске.</string>
 
     <string name="register_role_label">Ваша роль</string>
     <string name="register_group_label">Номер группы</string>
@@ -346,6 +404,9 @@
     <string name="login_email_label">Почта</string>
     <string name="login_email_hint">Логин или почта</string>
     <string name="login_submit">Войти</string>
+    <string name="password_show">Показать пароль</string>
+    <string name="password_hide">Скрыть пароль</string>
     <string name="login_go_to_register">Нет аккаунта? Зарегистрироваться</string>
     <string name="login_error_empty_email">Введите почту</string>
+    <string name="task_start_work">Начать работу</string>
 </resources>

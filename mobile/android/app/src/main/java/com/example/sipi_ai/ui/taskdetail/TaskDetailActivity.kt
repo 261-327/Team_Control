@@ -20,6 +20,8 @@ import com.example.sipi_ai.data.TaskStatus
 import com.example.sipi_ai.data.UserStore
 import com.example.sipi_ai.databinding.ActivityTaskDetailBinding
 import com.example.sipi_ai.ui.common.MemberNames
+import com.example.sipi_ai.ui.common.confirmTaskSubmitForReview
+import com.example.sipi_ai.ui.common.confirmTakeTask
 import com.example.sipi_ai.ui.taskedit.TaskEditActivity
 import com.example.sipi_ai.ui.tasks.style
 import com.example.sipi_ai.util.formatDeadline
@@ -42,6 +44,11 @@ class TaskDetailActivity : AppCompatActivity() {
         setContentView(binding.root)
         ApiClient.initialize(this)
         taskId = intent.getLongExtra(EXTRA_TASK_ID, -1L)
+
+        // Подписываемся на обновления задач в реальном времени
+        TaskRepository.tasks.observe(this) { _ ->
+            render()
+        }
 
         setSupportActionBar(binding.toolbarTask)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
@@ -71,6 +78,7 @@ class TaskDetailActivity : AppCompatActivity() {
 
         binding.tvStatus.setOnClickListener { showStatusDialog() }
         binding.btnChangeStatus.setOnClickListener { showStatusDialog() }
+        binding.btnTakeTask.setOnClickListener { takeTask() }
     }
 
     override fun onResume() {
@@ -128,6 +136,11 @@ class TaskDetailActivity : AppCompatActivity() {
         binding.tvAuthor.text = names.of(task.authorId)
         binding.tvDirection.text = task.direction
 
+        // Показываем кнопку "Взять" для неназначенных TODO задач
+        val canTake = TaskRepository.canTakeTask(task)
+        binding.btnTakeTask.isVisible = canTake
+        binding.btnChangeStatus.isVisible = TaskRepository.canChangeStatus(task)
+
         binding.tabDiscussion.getTabAt(0)?.text = "${getString(R.string.task_discussion)}  ${task.comments.size}"
         binding.tabDiscussion.getTabAt(1)?.text = "${getString(R.string.task_history)}  ${task.history.size}"
         renderDiscussion()
@@ -165,30 +178,53 @@ class TaskDetailActivity : AppCompatActivity() {
 
     private fun showStatusDialog() {
         val task = TaskRepository.get(taskId) ?: return
-        val statuses = TaskStatus.entries
+        val statuses = TaskRepository.allowedStatuses(task)
+        if (statuses.isEmpty()) return
         val labels = statuses.map { getString(it.style.label) }.toTypedArray()
         MaterialAlertDialogBuilder(this)
             .setTitle(R.string.task_change_status)
-            .setSingleChoiceItems(labels, statuses.indexOf(task.status)) { dialog, which ->
+            .setSingleChoiceItems(labels, -1) { dialog, which ->
                 dialog.dismiss()
                 val next = statuses[which]
-                val wireStatus = when (next) {
-                    TaskStatus.TODO -> "todo"
-                    TaskStatus.IN_PROGRESS -> "in_progress"
-                    TaskStatus.REVIEW -> "in_review"
-                    TaskStatus.DONE -> "done"
+                if (next == TaskStatus.REVIEW && task.status != TaskStatus.REVIEW) {
+                    confirmTaskSubmitForReview(task) { changeTaskStatus(task, next) }
+                    return@setSingleChoiceItems
                 }
-                val reason = if (task.status == TaskStatus.REVIEW && next == TaskStatus.IN_PROGRESS)
-                    "Исправления отмечены в приложении" else null
-                ApiClient.moveTask(taskId, wireStatus, { result ->
-                    result.onSuccess {
-                        ApiClient.applyMutation(it, UserStore(this))
-                        render()
-                    }.onFailure { Toast.makeText(this, it.message ?: "Не удалось изменить статус", Toast.LENGTH_LONG).show() }
-                }, reason)
+                changeTaskStatus(task, next)
             }
             .setNegativeButton(R.string.action_cancel, null)
             .show()
+    }
+
+    private fun changeTaskStatus(task: com.example.sipi_ai.data.Task, next: TaskStatus) {
+        if (!TaskRepository.canMove(task, next)) return
+        val wireStatus = when (next) {
+            TaskStatus.TODO -> "todo"
+            TaskStatus.IN_PROGRESS -> "in_progress"
+            TaskStatus.REVIEW -> "in_review"
+            TaskStatus.DONE -> "done"
+        }
+        val reason = if (task.status == TaskStatus.REVIEW && next == TaskStatus.IN_PROGRESS)
+            "Исправления отмечены в приложении" else null
+        ApiClient.moveTask(taskId, wireStatus, { result ->
+            result.onSuccess {
+                ApiClient.applyMutation(it, UserStore(this))
+                render()
+            }.onFailure { Toast.makeText(this, it.message ?: "Не удалось изменить статус", Toast.LENGTH_LONG).show() }
+        }, reason)
+    }
+
+    private fun takeTask() {
+        val task = TaskRepository.get(taskId) ?: return
+        confirmTakeTask(task) {
+            ApiClient.claimTask(taskId) { result ->
+                result.onSuccess {
+                    ApiClient.applySnapshot(it.optJSONObject("snapshot") ?: it, UserStore(this))
+                    render()
+                    Toast.makeText(this, R.string.task_taken, Toast.LENGTH_SHORT).show()
+                }.onFailure { Toast.makeText(this, it.message ?: "Не удалось взять задачу", Toast.LENGTH_LONG).show() }
+            }
+        }
     }
 
     private fun confirmDelete() {

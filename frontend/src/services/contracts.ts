@@ -75,6 +75,19 @@ export interface DataClient {
   updateMemberRole(projectId: string, userId: string, role: RoleInput): Promise<void>;
   inviteColleague(projectId: string, connectionId: string): Promise<void>;
   readComments(taskId: string, lastCommentId: string): Promise<void>;
+  claimTask(taskId: string): Promise<void>;
+  taskTransfers(
+    taskId: string,
+  ): Promise<{ requests: import("@/types/domain").TaskTransferRequest[] }>;
+  requestTaskTransfer(
+    taskId: string,
+    recipientId: string,
+  ): Promise<{ requests: import("@/types/domain").TaskTransferRequest[] }>;
+  respondTaskTransfer(
+    taskId: string,
+    requestId: string,
+    action: "accept" | "decline" | "cancel",
+  ): Promise<{ requests: import("@/types/domain").TaskTransferRequest[] }>;
   createTask(input: TaskInput): Promise<Task>;
   updateTask(id: string, input: TaskInput): Promise<void>;
   transitionTask(id: string, status: Status, resultUrl?: string, reason?: string): Promise<void>;

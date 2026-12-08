@@ -1,46 +1,74 @@
 package com.example.sipi_ai.data
 
-import com.example.sipi_ai.util.daysUntil
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
 import com.example.sipi_ai.util.isSameDay
 import com.example.sipi_ai.util.startOfDay
 
 object TaskRepository {
 
-    const val URGENT_DAYS_BEFORE_DEADLINE = 2
+    const val URGENT_WINDOW_MILLIS = 24L * 60 * 60 * 1000
 
-    private val tasks = mutableListOf<Task>()
+    private val _tasks = MutableLiveData<List<Task>>()
+    val tasks: LiveData<List<Task>> = _tasks
+    private val mutableTasks = mutableListOf<Task>()
     private val counters = mutableMapOf<Long, Int>()
     private var nextId = 1L
 
-    fun all(): List<Task> = tasks.toList()
+    fun all(): List<Task> = mutableTasks.toList()
 
     @Synchronized
     fun replaceFromServer(serverTasks: List<Task>) {
-        tasks.clear()
-        tasks.addAll(serverTasks)
+        mutableTasks.clear()
+        mutableTasks.addAll(serverTasks)
         counters.clear()
         serverTasks.groupBy { it.projectId }.forEach { (projectId, items) ->
             counters[projectId] = items.size
         }
         nextId = (serverTasks.maxOfOrNull { it.id } ?: 0L) + 1L
+        _tasks.postValue(mutableTasks.toList())
     }
 
-    fun get(id: Long): Task? = tasks.firstOrNull { it.id == id }
+    fun get(id: Long): Task? = mutableTasks.firstOrNull { it.id == id }
 
-    fun forProject(projectId: Long): List<Task> = tasks.filter { it.projectId == projectId }
+    fun forProject(projectId: Long): List<Task> = mutableTasks.filter { it.projectId == projectId }
 
     /** «Мои задачи» — те, где исполнитель текущий пользователь. */
-    fun mine(): List<Task> = tasks.filter { it.assigneeId == Members.ME_ID }
+    fun mine(): List<Task> = mutableTasks.filter { TaskStatusPolicy.isAssigned(it) }
+    fun unassigned(): List<Task> = mutableTasks.filter { TaskStatusPolicy.assignees(it).isEmpty() }
+
+    fun allowedStatuses(task: Task): List<TaskStatus> = TaskStatusPolicy.allowed(task, ProjectRepository.get(task.projectId))
+    fun canMove(task: Task, next: TaskStatus): Boolean = next in allowedStatuses(task)
+    fun canChangeStatus(task: Task): Boolean = allowedStatuses(task).isNotEmpty()
+    fun canTakeTask(task: Task): Boolean = TaskStatusPolicy.canTake(task, ProjectRepository.get(task.projectId))
+
+    /** Взять неназначенную задачу: назначить на текущего пользователя и сменить статус на IN_PROGRESS */
+    fun takeTask(taskId: Long): Boolean {
+        val index = mutableTasks.indexOfFirst { it.id == taskId }
+        if (index == -1) return false
+        val task = mutableTasks[index]
+        if (task.assigneeId != null) return false
+        if (task.status != TaskStatus.TODO) return false
+        val now = System.currentTimeMillis()
+        mutableTasks[index] = task.copy(
+            assigneeId = Members.ME_ID,
+            status = TaskStatus.IN_PROGRESS,
+            history = task.history + HistoryEntry("Задача взята в работу", now)
+        )
+        _tasks.postValue(mutableTasks.toList())
+        return true
+    }
 
     fun isUrgent(task: Task): Boolean {
         val deadline = task.deadlineMillis ?: return false
-        val active = task.status == TaskStatus.TODO || task.status == TaskStatus.IN_PROGRESS
-        return active && daysUntil(deadline) <= URGENT_DAYS_BEFORE_DEADLINE
+        val activeWork = task.status == TaskStatus.TODO || task.status == TaskStatus.IN_PROGRESS
+        return activeWork && deadline - System.currentTimeMillis() <= URGENT_WINDOW_MILLIS
     }
 
     fun isOverdue(task: Task, nowMillis: Long = System.currentTimeMillis()): Boolean {
         val deadline = task.deadlineMillis ?: return false
-        return task.status != TaskStatus.DONE && deadline < nowMillis
+        val activeWork = task.status == TaskStatus.TODO || task.status == TaskStatus.IN_PROGRESS
+        return activeWork && deadline < nowMillis
     }
 
     fun isDueToday(task: Task): Boolean {
@@ -49,6 +77,8 @@ object TaskRepository {
     }
 
     fun belongsTo(task: Task, tab: TaskTab): Boolean = when (tab) {
+        TaskTab.ALL -> true
+        TaskTab.UNASSIGNED -> TaskStatusPolicy.assignees(task).isEmpty()
         TaskTab.URGENT -> isUrgent(task)
         TaskTab.TODO -> task.status == TaskStatus.TODO && !isUrgent(task)
         TaskTab.IN_PROGRESS -> task.status == TaskStatus.IN_PROGRESS && !isUrgent(task)
@@ -62,7 +92,7 @@ object TaskRepository {
     fun search(query: String): List<Task> {
         val q = query.trim()
         if (q.isEmpty()) return emptyList()
-        return tasks.filter {
+        return mutableTasks.filter {
             it.title.contains(q, ignoreCase = true) || it.description.contains(q, ignoreCase = true)
         }
     }
@@ -94,7 +124,8 @@ object TaskRepository {
             attachmentName = attachmentName,
             history = listOf(HistoryEntry("Задача создана", now)),
         )
-        tasks.add(task)
+        mutableTasks.add(task)
+        _tasks.postValue(mutableTasks.toList())
         return task
     }
 
@@ -107,9 +138,9 @@ object TaskRepository {
         deadlineMillis: Long?,
         direction: String,
     ) {
-        val index = tasks.indexOfFirst { it.id == taskId }
+        val index = mutableTasks.indexOfFirst { it.id == taskId }
         if (index == -1) return
-        val old = tasks[index]
+        val old = mutableTasks[index]
         val now = System.currentTimeMillis()
         val log = mutableListOf<HistoryEntry>()
         if (old.title != title.trim()) log += HistoryEntry("Изменено название", now)
@@ -124,7 +155,7 @@ object TaskRepository {
             log += HistoryEntry("Задача перенесена в другой проект", now)
         }
 
-        tasks[index] = old.copy(
+        mutableTasks[index] = old.copy(
             projectId = projectId,
             number = number,
             title = title.trim(),
@@ -134,35 +165,40 @@ object TaskRepository {
             direction = direction,
             history = old.history + log,
         )
+        _tasks.postValue(mutableTasks.toList())
     }
 
     fun updateStatus(taskId: Long, status: TaskStatus) {
-        val index = tasks.indexOfFirst { it.id == taskId }
+        val index = mutableTasks.indexOfFirst { it.id == taskId }
         if (index == -1) return
-        val old = tasks[index]
+        val old = mutableTasks[index]
         if (old.status == status) return
         val entry = HistoryEntry(
             "Статус: ${old.status.historyName()} → ${status.historyName()}",
             System.currentTimeMillis(),
         )
-        tasks[index] = old.copy(status = status, history = old.history + entry)
+        mutableTasks[index] = old.copy(status = status, history = old.history + entry)
+        _tasks.postValue(mutableTasks.toList())
     }
 
     fun addComment(taskId: Long, authorId: Long, text: String) {
-        val index = tasks.indexOfFirst { it.id == taskId }
+        val index = mutableTasks.indexOfFirst { it.id == taskId }
         if (index == -1 || text.isBlank()) return
-        val old = tasks[index]
+        val old = mutableTasks[index]
         val comment = Comment(authorId, text.trim(), System.currentTimeMillis())
-        tasks[index] = old.copy(comments = old.comments + comment)
+        mutableTasks[index] = old.copy(comments = old.comments + comment)
+        _tasks.postValue(mutableTasks.toList())
     }
 
     fun delete(taskId: Long) {
-        tasks.removeAll { it.id == taskId }
+        mutableTasks.removeAll { it.id == taskId }
+        _tasks.postValue(mutableTasks.toList())
     }
 
     fun deleteByProject(projectId: Long) {
-        tasks.removeAll { it.projectId == projectId }
+        mutableTasks.removeAll { it.projectId == projectId }
         counters.remove(projectId)
+        _tasks.postValue(mutableTasks.toList())
     }
 
     private fun nextNumber(projectId: Long): Int {
