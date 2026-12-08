@@ -26,6 +26,119 @@ import { TaskClaimActions } from "./TaskClaimActions";
 import { TaskAttachments } from "./TaskAttachments";
 import { Deadline, StatusBadge } from "./TaskViews";
 
+import type { Comment } from "@/types/domain";
+
+function CommentActions({ onEdit, onDelete }: { onEdit: () => void; onDelete: () => void }) {
+  const menu = useRef<HTMLDetailsElement>(null);
+  const trigger = useRef<HTMLElement>(null);
+  function close() {
+    if (menu.current) menu.current.open = false;
+    trigger.current?.focus();
+  }
+  return (
+    <details
+      ref={menu}
+      name="comment-actions"
+      className="comment-actions"
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Escape" || !event.currentTarget.open) return;
+        event.preventDefault();
+        event.stopPropagation();
+        close();
+      }}
+    >
+      <summary ref={trigger} aria-label="Действия с комментарием" title="Действия с комментарием">
+        <Icon name="more" size={18} />
+      </summary>
+      <div className="comment-action-options">
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            close();
+            onEdit();
+          }}
+        >
+          Редактировать
+        </Button>
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => {
+            close();
+            onDelete();
+          }}
+        >
+          Удалить
+        </Button>
+      </div>
+    </details>
+  );
+}
+
+function CommentReactions({ comment }: { comment: Comment }) {
+  const [open, setOpen] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const picker = useRef<HTMLDivElement>(null);
+  const action = useAction();
+  const reactions = comment.reactions ?? [];
+  const mine = reactions.find((r) => r.mine)?.emoji;
+  function choose(emoji: string) {
+    void action.run(
+      () => client.reactToComment(comment.taskId, comment.id, mine === emoji ? "" : emoji),
+      () => {
+        if (picker.current?.contains(document.activeElement)) trigger.current?.focus();
+        setOpen(false);
+      },
+    );
+  }
+  return (
+    <div className="comment-reactions">
+      {reactions.map((r) => (
+        <button
+          type="button"
+          key={r.emoji}
+          disabled={action.busy}
+          aria-pressed={r.mine}
+          onClick={() => choose(r.emoji)}
+        >
+          {r.emoji} {r.count}
+        </button>
+      ))}
+      <button
+        ref={trigger}
+        type="button"
+        className="comment-reaction-picker"
+        aria-label="Выбрать эмодзи"
+        title="Выбрать эмодзи"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+      >
+        <Icon name="smile" size={18} />
+      </button>
+      {open && (
+        <div ref={picker} role="group" aria-label="Выбери реакцию">
+          {["👍", "❤️", "😂", "🎉", "👀", "😮", "😢", "🔥"].map((emoji) => (
+            <button
+              type="button"
+              key={emoji}
+              disabled={action.busy}
+              aria-pressed={emoji === mine}
+              onClick={() => choose(emoji)}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+      )}
+      <FormError error={action.error} />
+    </div>
+  );
+}
+
 export function TaskDetailView() {
   const { projectId, taskId } = useParams<{ projectId: string; taskId: string }>();
   const data = useReadyData();
@@ -260,35 +373,23 @@ export function TaskDetailView() {
                             <header>
                               <strong>{user?.name || "Бывший участник"}</strong>
                               <time>{dateLabel(c.createdAt, true)} МСК</time>
+                              {c.userId === data.sessionId && (
+                                <CommentActions
+                                  onEdit={() => {
+                                    setEditingComment({ id: c.id, original: c.text });
+                                    setEditText(c.text);
+                                  }}
+                                  onDelete={() => setDeletingComment(c.id)}
+                                />
+                              )}
                             </header>
                             <p className="pre-wrap">{c.text}</p>
+                            <CommentReactions comment={c} />
                             {c.editedAt && (
                               <small className="muted">
                                 Изменено · {dateLabel(c.editedAt, true)} МСК
                               </small>
                             )}
-                            {c.userId === data.sessionId && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={() => {
-                                  setEditingComment({ id: c.id, original: c.text });
-                                  setEditText(c.text);
-                                }}
-                              >
-                                Редактировать комментарий
-                              </Button>
-                            )}
-                            {c.userId === data.sessionId && (
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                onClick={() => setDeletingComment(c.id)}
-                              >
-                                Удалить комментарий
-                              </Button>
-                            )}
-
                             {c.attachments?.map((file) => (
                               <a key={file.id} href={file.downloadUrl}>
                                 <Icon name="paperclip" size={16} /> {file.fileName} ·{" "}

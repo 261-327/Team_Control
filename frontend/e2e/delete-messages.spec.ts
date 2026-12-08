@@ -45,7 +45,11 @@ test("delete own discussion comment and assistant pair with confirmation", async
   });
   await mockEmptyTaskTransfers(page);
   await page.goto("/projects/sipi/tasks/1");
-  await page.getByRole("button", { name: "Удалить комментарий", exact: true }).click();
+  await page.getByLabel("Действия с комментарием", { exact: true }).click();
+  await page
+    .locator(".comment-actions")
+    .getByRole("button", { name: "Удалить", exact: true })
+    .click();
   const confirm = page.getByRole("dialog", { name: "Удалить свой комментарий?" });
   await expect(confirm).toBeVisible();
   await page.screenshot({ path: "../docs/evidence/109-delete-comment.png", fullPage: true });

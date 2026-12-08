@@ -541,6 +541,17 @@ def remove_meeting_recording_file(sender, instance, **kwargs):
         delete_private_file(instance)
 
 
+class CommentReaction(models.Model):
+    comment = models.ForeignKey(Comment, on_delete=models.CASCADE, related_name="reactions")
+    user = models.ForeignKey(WorkspaceUser, on_delete=models.CASCADE)
+    emoji = models.CharField(max_length=8)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["comment", "user"], name="one_reaction_per_comment_user")
+        ]
+
+
 class TaskTransferRequest(models.Model):
     task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name="transfer_requests")
     requester = models.ForeignKey(WorkspaceUser, on_delete=models.CASCADE, related_name="requested_task_transfers")

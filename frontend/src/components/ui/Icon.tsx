@@ -52,6 +52,12 @@ const paths: Record<string, ReactNode> = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  smile: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8 14a4.5 4.5 0 0 0 8 0M9 10h.01M15 10h.01" />
+    </>
+  ),
   close: <path d="m6 6 12 12M6 18 18 6" />,
   arrow: <path d="M5 12h14m-5-5 5 5-5 5" />,
   upRight: <path d="M6 18 18 6M6 6h12v12" />,

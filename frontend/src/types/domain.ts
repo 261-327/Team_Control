@@ -53,6 +53,7 @@ export type TaskEvent = {
   createdAt: string;
 };
 export type Comment = {
+  reactions?: { emoji: string; count: number; mine: boolean }[];
   editedAt?: string;
   attachments?: {
     id: string;

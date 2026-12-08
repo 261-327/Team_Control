@@ -2,6 +2,7 @@ from django.urls import path
 from . import api, task_claims_api, email_change_api, comment_files_api, assistant_api, colleagues_api, notifications_api, speech_api
 
 urlpatterns = [
+    path("tasks/<int:task_id>/comments/<int:comment_id>/reaction/", api.react_to_comment),
     path("tasks/<int:task_id>/claim/", task_claims_api.claim),
     path("tasks/<int:task_id>/transfer-requests/", task_claims_api.requests),
     path("tasks/<int:task_id>/transfer-requests/<int:request_id>/respond/", task_claims_api.respond),

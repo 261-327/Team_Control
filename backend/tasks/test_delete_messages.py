@@ -91,3 +91,20 @@ class DeleteMessageTests(TestCase):
         response=self.client.get(f'/api/tasks/{self.task.pk}/comments/').json()['comments'][0]
         self.assertEqual(response['text'],'Changed');self.assertTrue(response['editedAt'])
         self.member.delete();self.assertEqual(edit('Hidden','Changed').status_code,404)
+
+    def test_reactions_are_shared_and_restricted_to_members(self):
+        url = self.comment_url() + "reaction/"
+        def react(emoji):
+            return self.client.post(url, {"emoji": emoji}, content_type="application/json")
+
+        self.assertEqual(react("invalid").status_code, 400)
+        for emoji in ("🔥", "👍", "👍"):
+            self.assertEqual(react(emoji).status_code, 200)
+        self.client.force_login(self.owner)
+        self.assertEqual(react("👍").json()["snapshot"]["comments"][0]["reactions"],
+                         [{"emoji": "👍", "count": 2, "mine": True}])
+        self.assertEqual(react("").json()["snapshot"]["comments"][0]["reactions"],
+                         [{"emoji": "👍", "count": 1, "mine": False}])
+        self.client.force_login(self.other)
+        self.member.delete()
+        self.assertEqual(react("🔥").status_code, 404)

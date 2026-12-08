@@ -173,7 +173,7 @@ def snapshot(request):
                 }
             )
     events = list(TaskEvent.objects.filter(task__in=tasks))
-    comments = list(Comment.objects.filter(task__in=tasks))
+    comments = list(Comment.objects.filter(task__in=tasks).prefetch_related("reactions"))
     materials = list(Material.objects.filter(project_id__in=pids).order_by("-created_at", "-pk"))
     managed_ids = [
         p.pk
@@ -248,6 +248,7 @@ def snapshot(request):
                 "text": c.text,
                 "editedAt": stamp(c.edited_at),
                 "attachments": comment_attachment_json(c),
+                "reactions": reaction_summary(c, user.pk),
                 "createdAt": stamp(c.created_at),
             }
             for c in comments
@@ -311,3 +312,13 @@ def comment_attachment_json(comment):
     return [{"id": str(attachment.pk), "fileName": attachment.original_filename,
              "fileSize": attachment.file_size, "contentType": attachment.content_type,
              "downloadUrl": f"/api/comment-attachments/{attachment.pk}/download/"}]
+
+
+def reaction_summary(comment, user_id):
+    summary = {}
+    for reaction in comment.reactions.all():
+        item = summary.setdefault(reaction.emoji, {"emoji": reaction.emoji, "count": 0, "mine": False})
+        item["count"] += 1
+        if reaction.user_id == user_id:
+            item["mine"] = True
+    return list(summary.values())

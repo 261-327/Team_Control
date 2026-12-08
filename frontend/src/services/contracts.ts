@@ -94,6 +94,7 @@ export interface DataClient {
   moveTask(id: string, status: Status, beforeTaskId?: string, reason?: string): Promise<void>;
   deleteTask(id: string): Promise<void>;
   editComment(taskId: string, commentId: string, text: string, originalText: string): Promise<void>;
+  reactToComment(taskId: string, commentId: string, emoji: string): Promise<void>;
   deleteComment(taskId: string, commentId: string): Promise<void>;
   deleteAssistantMessage(turnId: string): Promise<void>;
 

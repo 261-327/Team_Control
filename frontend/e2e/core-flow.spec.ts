@@ -52,6 +52,33 @@ test("real registration, invitation, full task workflow and database persistence
   await member.getByRole("button", { name: "Отправить", exact: true }).click();
   await expect(member.getByText("Готово, можно проверять.", { exact: true })).toBeVisible();
   await page.goto(taskUrl);
+  const discussion = page.getByRole("button", { name: /^Обсуждение/ });
+  await expect(discussion).toBeVisible();
+  expect(await discussion.evaluate((button) => getComputedStyle(button, "::after").content)).toBe(
+    "none",
+  );
+  const emojiPicker = page.getByRole("button", { name: "Выбрать эмодзи", exact: true });
+  const pickerSize = await emojiPicker.boundingBox();
+  await emojiPicker.click();
+  await expect(emojiPicker).toHaveAttribute("aria-expanded", "true");
+  await page.route("**/api/tasks/*/comments/*/reaction", (route) => route.abort(), { times: 1 });
+  await page.getByRole("button", { name: "👍", exact: true }).click();
+  await expect(page.locator(".comment-reactions").getByRole("alert")).toBeVisible();
+  await emojiPicker.click();
+  await expect(emojiPicker).toHaveCSS("height", `${pickerSize?.height}px`);
+  await emojiPicker.click();
+  await page.getByRole("button", { name: "👍", exact: true }).click();
+  await expect(page.getByRole("button", { name: "👍 1" })).toHaveAttribute("aria-pressed", "true");
+  await expect(emojiPicker).toHaveAttribute("aria-expanded", "false");
+  await expect(emojiPicker).toHaveCSS("width", `${pickerSize?.width}px`);
+  await expect(emojiPicker).toHaveCSS("height", `${pickerSize?.height}px`);
+  await member.reload();
+  await expect(member.getByRole("button", { name: "👍 1" })).toHaveAttribute(
+    "aria-pressed",
+    "false",
+  );
+  await page.getByRole("button", { name: "👍 1" }).click();
+  await expect(page.getByRole("button", { name: "👍 1" })).toHaveCount(0);
   await page.getByRole("button", { name: "Вернуть на доработку", exact: true }).click();
   await page.getByLabel("Что нужно доработать?").fill("Уточнить требования.");
   await page.getByRole("button", { name: "Вернуть в работу", exact: true }).click();
