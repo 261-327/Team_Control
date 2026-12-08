@@ -264,6 +264,9 @@ class HttpClient implements DataClient {
   editComment = async (taskId: string, commentId: string, text: string, originalText: string) => {
     await this.mutate(`tasks/${taskId}/comments/${commentId}`, "PATCH", { text, originalText });
   };
+  reactToComment = async (taskId: string, commentId: string, emoji: string) => {
+    await this.mutate(`tasks/${taskId}/comments/${commentId}/reaction`, "POST", { emoji });
+  };
   deleteComment = async (taskId: string, commentId: string) => {
     const response = await this.request<{ snapshot: Database }>(
       `tasks/${taskId}/comments/${commentId}`,

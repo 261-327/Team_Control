@@ -465,6 +465,7 @@ export function MyTasksView() {
                       <div className="desk-item" key={task.id}>
                         <button
                           className="desk-row"
+                          data-urgency={urgency(task, data.now)}
                           aria-pressed={selected?.id === task.id}
                           onClick={() => setChosen(task.id)}
                         >
@@ -505,9 +506,12 @@ export function MyTasksView() {
           )}
         </section>
         {selected && (
-          <aside className="desk-reader" aria-label="Выбранная задача">
-            {preview}
-          </aside>
+          <div className="desk-side">
+            <aside className="desk-reader" aria-label="Выбранная задача">
+              {preview}
+            </aside>
+            <DeadlineChart tasks={ordered} now={data.now} />
+          </div>
         )}
       </div>
     </div>
@@ -527,5 +531,75 @@ export function UnreadComments({ task }: { task: Task }) {
         ])}
       </span>
     </span>
+  );
+}
+
+function DeadlineChart({ tasks, now }: { tasks: Task[]; now: string }) {
+  const [week, setWeek] = useState(0);
+  const start = Date.parse(dayKey(now)) + week * 7 * 86400000;
+  const days = Array.from({ length: 7 }, (_, i) => new Date(start + i * 86400000).toISOString());
+  const dated = tasks
+    .filter((t) => t.deadlineAt)
+    .sort((a, b) => Date.parse(a.deadlineAt) - Date.parse(b.deadlineAt));
+  const rows = dated.filter(
+    (t) =>
+      Date.parse(dayKey(t.deadlineAt)) >= start &&
+      Date.parse(dayKey(t.deadlineAt)) < start + 7 * 86400000,
+  );
+  const overdue = dated.filter((t) => urgency(t, now) === "overdue");
+  if (!dated.length) return null;
+  return (
+    <section className="deadline-chart" aria-label="Сроки задач">
+      <h2>Сроки задач</h2>
+      <div className="chart-nav">
+        <button aria-label="На неделю назад" onClick={() => setWeek(week - 1)}>
+          ←
+        </button>
+        <button onClick={() => setWeek(0)} title="Вернуться к текущей неделе">
+          {dateLabel(days[0])} – {dateLabel(days[6])}
+        </button>
+        <button aria-label="На неделю вперёд" onClick={() => setWeek(week + 1)}>
+          →
+        </button>
+      </div>
+      <div className="chart-grid">
+        {days.map((day) => (
+          <span key={day}>{day.slice(8, 10)}</span>
+        ))}
+      </div>
+      {rows.map((t) => {
+        const end = days.findIndex((day) => day.slice(0, 10) === dayKey(t.deadlineAt)) + 1;
+        const first = Math.max(
+          1,
+          Math.min(end, 1 + (Date.parse(dayKey(t.createdAt)) - start) / 86400000),
+        );
+        return (
+          <Link
+            key={t.id}
+            href={`/projects/${t.projectId}/tasks/${t.id}`}
+            data-urgency={urgency(t, now)}
+          >
+            <span>{t.title}</span>
+            <Deadline task={t} />
+            <div className="chart-grid">
+              <i style={{ gridColumn: `${first} / ${end + 1}` }} />
+            </div>
+          </Link>
+        );
+      })}
+      {!rows.length && <p>На этой неделе сроков нет.</p>}
+      <small>Полосы показывают время от создания до срока задачи.</small>
+      {!!overdue.length && (
+        <details>
+          <summary>Просрочено · {overdue.length}</summary>
+          {overdue.map((t) => (
+            <Link key={t.id} href={`/projects/${t.projectId}/tasks/${t.id}`}>
+              <span>{t.title}</span>
+              <Deadline task={t} />
+            </Link>
+          ))}
+        </details>
+      )}
+    </section>
   );
 }

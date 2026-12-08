@@ -2603,7 +2603,7 @@ body,
   color: var(--muted);
 }
 
-:root[data-theme="dark"] .task-column {
+:root[data-theme] .task-column {
   --surface: inherit;
 }
 
@@ -3819,4 +3819,247 @@ body,
   background-color: var(--surface-soft);
   color: var(--text);
   border-color: var(--control-line);
+}
+
+:root {
+  --late-ink: #b42318;
+  --soon-ink: #905100;
+  --done-ink: #25704b;
+}
+:root[data-theme="dark"] {
+  --late-ink: #ff948b;
+  --soon-ink: #ffca73;
+  --done-ink: #88d6ab;
+}
+[data-urgency] {
+  --timing: var(--muted);
+}
+[data-urgency="overdue"] {
+  --timing: var(--late-ink);
+}
+[data-urgency="soon"],
+[data-urgency="near"] {
+  --timing: var(--soon-ink);
+}
+[data-urgency="done"] {
+  --timing: var(--done-ink);
+}
+:root[data-theme] .task-column .task-card {
+  background: var(--surface);
+}
+:root[data-theme] :is(.task-card, .desk-row)[data-urgency]:not([data-urgency="normal"]) {
+  border-inline-start: 4px solid var(--timing);
+}
+:root[data-theme] .task-column .task-card[data-urgency="overdue"] {
+  background: color-mix(in srgb, var(--late-ink) 7%, var(--surface));
+  border-color: var(--late-ink);
+}
+:root[data-theme] .page-content [data-urgency] .deadline {
+  color: var(--timing);
+  font-weight: 600;
+}
+:root[data-theme] .page-content .deadline.deadline-overdue {
+  color: var(--late-ink);
+}
+:root .discussion-panel .tabs {
+  gap: 6px;
+  padding-block: 10px;
+  flex-wrap: wrap;
+}
+:root .discussion-panel .tabs > button {
+  border: 0;
+  border-radius: var(--radius-control);
+  padding: 8px 12px;
+  margin: 0;
+}
+:root .discussion-panel .tabs > button.active {
+  background: var(--accent);
+  color: var(--graphite);
+}
+:root .discussion-panel .tabs > button.active::after {
+  content: none;
+}
+.comment-actions {
+  position: relative;
+  margin-inline-start: auto;
+}
+.comment-actions > summary {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  list-style: none;
+  border-radius: var(--radius-control);
+  color: var(--muted);
+  cursor: pointer;
+}
+.comment-actions > summary::-webkit-details-marker {
+  display: none;
+}
+.comment-actions > summary:hover,
+.comment-actions[open] > summary {
+  background: var(--surface-soft);
+  color: var(--text);
+}
+.comment-action-options {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  display: grid;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+}
+:root .comment-action-options > .btn {
+  justify-content: flex-start;
+}
+:root .page-content .workload-panel .panel-heading h2 {
+  font-size: 1.25rem;
+}
+:root .page-content .workload-panel > p,
+:root .workload-panel .panel-heading .icon,
+:root .overview-project-row > .icon {
+  color: var(--muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+:root .workload-panel .workload-row strong {
+  color: var(--text);
+  font: 600 0.9375rem/1.5 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+:root .workload-panel .progress-track {
+  background: var(--surface-soft);
+}
+:root .workload-panel .progress-track > span {
+  background: var(--accent);
+}
+:root .member-access > .role-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 42px;
+  padding: 8px 14px;
+  font: 600 0.875rem/1.4 var(--font-sans);
+  color: var(--muted);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+}
+:root .member-access {
+  align-items: stretch;
+}
+.desk-side {
+  min-width: 0;
+  display: grid;
+  gap: 18px;
+}
+.deadline-chart {
+  padding: clamp(12px, 1.5vw, 24px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  font-size: 0.875rem;
+}
+:root .deadline-chart h2 {
+  color: var(--text);
+  font: 700 1.25rem/1.3 var(--display);
+  margin: 0;
+}
+.chart-nav,
+.deadline-chart a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 10px;
+}
+.chart-nav button,
+.comment-reactions button {
+  min-height: 36px;
+  min-width: 36px;
+  padding: 4px 8px;
+  border-radius: var(--radius-control);
+  color: var(--text);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  font: inherit;
+}
+.deadline-chart a {
+  flex-wrap: wrap;
+  color: var(--text);
+  border-bottom: 1px solid var(--line);
+}
+.deadline-chart a > span:first-child {
+  flex: 1;
+  min-width: 70px;
+  overflow-wrap: anywhere;
+}
+.chart-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+  text-align: center;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.chart-grid:has(i) {
+  background: repeating-linear-gradient(
+    to right,
+    var(--surface-soft) 0 calc(100% / 7 - 2px),
+    transparent calc(100% / 7 - 2px) calc(100% / 7)
+  );
+}
+.chart-grid i {
+  height: 9px;
+  border-radius: var(--radius-control);
+  background: var(--timing);
+}
+.deadline-chart small {
+  display: block;
+  margin-top: 12px;
+  color: var(--muted);
+}
+.deadline-chart summary {
+  margin-top: 12px;
+  cursor: pointer;
+  color: var(--late-ink);
+  font-weight: 600;
+}
+.comment-reactions,
+.comment-reactions [role="group"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.875rem;
+}
+.comment-reactions {
+  margin-block: 8px;
+  align-items: flex-start;
+}
+.comment-reactions .comment-reaction-picker {
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+}
+.comment-reactions > .form-error {
+  flex-basis: 100%;
+}
+.comment-reactions [role="group"] {
+  width: 100%;
+  font-size: 1.125rem;
+}
+:root .comment-reactions button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent-text);
+  border-color: var(--focus);
+}
+@media (max-width: 800px) {
+  .deadline-chart {
+    margin-top: 16px;
+  }
 }

@@ -38,6 +38,7 @@ from .models import (
     Board,
     Column,
     Comment,
+    CommentReaction,
     Invitation,
     Material,
     Membership,
@@ -53,6 +54,7 @@ from .rate_limits import RateLimitUnavailable, clear as clear_rate, client_ident
 from .serializers import (
     challenge_json,
     comment_attachment_json,
+    reaction_summary,
     invitation_json,
     project_json,
     public_project,
@@ -1373,6 +1375,7 @@ def comments(request, task_id):
     if request.method == "GET":
         comments_queryset = (
             Comment.objects.filter(task=task)
+            .prefetch_related("reactions")
             .select_related("user")
             .order_by("created_at", "pk")
         )
@@ -1386,6 +1389,7 @@ def comments(request, task_id):
                     "text": comment.text,
                     "editedAt": comment.edited_at.isoformat() if comment.edited_at else "",
                     "attachments": comment_attachment_json(comment),
+                    "reactions": reaction_summary(comment, request.user.pk),
                     "createdAt": (
                         comment.created_at.isoformat()
                         if comment.created_at
@@ -1702,3 +1706,21 @@ def notify_comment(project, task, comment, user):
     CommentNotification.objects.bulk_create(
         [CommentNotification(comment=comment, user_id=user_id) for user_id in recipients]
     )
+
+
+@endpoint(("POST",))
+def react_to_comment(request, task_id, comment_id):
+    emoji = request.data.get("emoji")
+    if emoji not in ("", "👍", "❤️", "😂", "🎉", "👀", "😮", "😢", "🔥"):
+        raise APIError("Выбери реакцию из списка.")
+    with transaction.atomic():
+        task = get_object_or_404(Task.objects.select_related("column__board"), pk=task_id)
+        project_for(request.user, task.column.board.project_id, lock=True)
+        comment = get_object_or_404(Comment, pk=comment_id, task=task)
+        if emoji:
+            CommentReaction.objects.update_or_create(
+                comment=comment, user=request.user, defaults={"emoji": emoji}
+            )
+        else:
+            CommentReaction.objects.filter(comment=comment, user=request.user).delete()
+    return {"snapshot": snapshot(request)}

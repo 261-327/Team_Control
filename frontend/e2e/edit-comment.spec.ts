@@ -39,7 +39,16 @@ test("edit own comment preserves file and edited marker after reload", async ({ 
   });
   await mockEmptyTaskTransfers(page);
   await page.goto("/projects/sipi/tasks/1");
-  await page.getByRole("button", { name: "Редактировать комментарий", exact: true }).click();
+  const menu = page.getByLabel("Действия с комментарием", { exact: true });
+  const edit = page
+    .locator(".comment-actions")
+    .getByRole("button", { name: "Редактировать", exact: true });
+  await expect(edit).toBeHidden();
+  await menu.click();
+  await menu.press("Escape");
+  await expect(edit).toBeHidden();
+  await menu.press("Enter");
+  await edit.click();
   const dialog = page.getByRole("dialog", { name: "Редактировать комментарий", exact: true });
   await dialog.getByLabel("Текст комментария", { exact: true }).fill("Исправленный комментарий");
   await dialog.getByRole("button", { name: "Сохранить комментарий", exact: true }).click();

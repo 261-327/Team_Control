@@ -319,3 +319,19 @@ test("workspace loading screen remains visible until bootstrap completes", async
   await expect(page.locator(".desk-heading")).toBeVisible();
   await expect(page.locator(".edition-loading")).toHaveCount(0);
 });
+
+test("deadline chart uses Moscow dates and follows task filters", async ({ page }) => {
+  const db = await mockWorkspace(page, true);
+  db.now = "2026-12-07T22:00:00Z";
+  db.tasks = db.tasks.slice(0, 2);
+  db.tasks[0].createdAt = db.now;
+  db.tasks[0].deadlineAt = "2026-12-09T22:00:00Z";
+  db.tasks[1].deadlineAt = "2026-12-15T12:00:00Z";
+  await page.goto("/my-tasks");
+  const chart = page.getByRole("region", { name: "Сроки задач" });
+  await expect(chart.locator("i")).toHaveCSS("grid-column-end", "4");
+  await chart.getByRole("button", { name: "На неделю вперёд" }).click();
+  await expect(chart.getByRole("link")).toContainText("Задача 1");
+  await page.getByLabel("Найти задачу", { exact: true }).fill("Задача 0");
+  await expect(chart.getByRole("link")).toHaveCount(0);
+});

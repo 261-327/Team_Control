@@ -290,7 +290,7 @@
       "kind": "custom",
       "refersTo": "agenda-row",
       "description": "Дата и задача образуют одну ссылку.",
-      "html": "<a class=\"ds-date\" href=\"#task\"><b>19 окт.</b><span>Собрать карту кампуса</span>→</a>",
+      "html": "<a class=\"ds-date\" href=\"#task\"><b style='color:var(--late-ink,#b42318)'>Просрочено · 19 окт.</b><span>Собрать карту кампуса</span>→</a>",
       "css": ".ds-date{display:flex;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--control-line,#aaa598);color:var(--text,#141414);text-decoration:none}.ds-date b{font:700 1.75rem var(--display,Manrope,sans-serif)}.ds-date span{flex:1}.ds-date:hover{background:var(--surface-soft,#efede5)}.ds-date:focus-visible{outline:2px solid var(--focus,#816400)}"
     }
   ],

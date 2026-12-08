@@ -10,7 +10,7 @@ import { client } from "@/services/client";
 import { allowedBoardStatuses, canManage, canReorderTask } from "@/lib/permissions";
 import { Avatar, Button, Field, FormError, IconButton, Modal, useAction } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
-import { statusLabels, statusIcon } from "@/lib/format";
+import { statusLabels, statusIcon, urgency } from "@/lib/format";
 import type { Status, Task } from "@/types/domain";
 import { Deadline, UnreadComments } from "./TaskViews";
 
@@ -338,6 +338,7 @@ function BoardCard({
   return (
     <article
       data-task-id={task.id}
+      data-urgency={urgency(task, data.now)}
       className={`task-card ${canDrag ? "is-draggable" : ""} ${dragging ? "is-dragging" : ""} ${dropBefore ? "drop-before" : ""}`}
       draggable={canDrag}
       onDragStart={onDragStart}
