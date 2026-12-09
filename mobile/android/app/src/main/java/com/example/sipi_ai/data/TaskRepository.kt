@@ -42,6 +42,9 @@ object TaskRepository {
     fun canChangeStatus(task: Task): Boolean = allowedStatuses(task).isNotEmpty()
     fun canTakeTask(task: Task): Boolean = TaskStatusPolicy.canTake(task, ProjectRepository.get(task.projectId))
 
+    /** Редактировать и удалять задачу может только руководитель проекта. */
+    fun canManageTask(task: Task): Boolean = ProjectRepository.get(task.projectId)?.canManageTasks == true
+
     /** Взять неназначенную задачу: назначить на текущего пользователя и сменить статус на IN_PROGRESS */
     fun takeTask(taskId: Long): Boolean {
         val index = mutableTasks.indexOfFirst { it.id == taskId }

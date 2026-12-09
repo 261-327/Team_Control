@@ -171,11 +171,19 @@ object ApiClient {
         applySnapshot(response.optJSONObject("snapshot") ?: response, userStore)
     }
 
-    fun moveTask(taskId: Long, status: String, done: (Result<JSONObject>) -> Unit, reason: String? = null, assigneeId: String? = null) = post(
+    fun moveTask(
+        taskId: Long,
+        status: String,
+        done: (Result<JSONObject>) -> Unit,
+        reason: String? = null,
+        assigneeId: String? = null,
+        resultUrl: String? = null,
+    ) = post(
         "tasks/$taskId/move/", JSONObject().apply {
             put("status", status)
             put("reason", reason.orEmpty())
             assigneeId?.let { put("assigneeId", it) }
+            resultUrl?.let { put("resultUrl", it) }
         }, done
     ) { it }
 
@@ -225,6 +233,30 @@ object ApiClient {
     fun removeMember(projectId: Long, userId: Long, done: (Result<JSONObject>) -> Unit) = delete(
         "projects/$projectId/members/$userId/", done
     )
+
+    // ---- Коллеги ----
+    fun colleagues(done: (Result<JSONObject>) -> Unit) = request("GET", "colleagues/", null, done)
+
+    fun addColleague(username: String, done: (Result<JSONObject>) -> Unit) = post(
+        "colleagues/", JSONObject().put("username", username), done
+    ) { it }
+
+    /** action: "accept" | "decline" (входящая), "cancel" (исходящая), "remove" (уже коллега) */
+    fun respondColleague(connectionId: Long, action: String, done: (Result<JSONObject>) -> Unit) = post(
+        "colleagues/$connectionId/respond/", JSONObject().put("action", action), done
+    ) { it }
+
+    fun inviteColleague(connectionId: Long, projectId: Long, done: (Result<JSONObject>) -> Unit) = post(
+        "colleagues/$connectionId/invite/", JSONObject().put("projectId", projectId.toString()), done
+    ) { it }
+
+    // ---- Уведомления (входящие заявки и приглашения в проект) ----
+    fun notifications(done: (Result<JSONObject>) -> Unit) = request("GET", "notifications/", null, done)
+
+    fun respondNotification(kind: String, id: String, accept: Boolean, done: (Result<JSONObject>) -> Unit) = post(
+        "notifications/$kind/$id/respond/",
+        JSONObject().put("action", if (accept) "accept" else "decline"), done
+    ) { it }
 
     fun leaveProject(projectId: Long, done: (Result<JSONObject>) -> Unit) = post(
         "projects/$projectId/leave/", JSONObject(), done
@@ -332,6 +364,54 @@ object ApiClient {
 
     private fun StringBuilder.appendFormField(boundary: String, name: String, value: String) {
         append("--$boundary\r\nContent-Disposition: form-data; name=\"$name\"\r\n\r\n$value\r\n")
+    }
+
+    /** Файл к задаче: multipart с requestId (повтор не создаёт дубликат), taskId, title и file. */
+    fun uploadTaskFile(
+        projectId: Long,
+        taskId: Long,
+        title: String,
+        file: File,
+        requestId: String,
+        onProgress: (Int) -> Unit,
+        done: (Result<JSONObject>) -> Unit,
+    ) {
+        val boundary = "SipiBoundary${UUID.randomUUID()}"
+        val head = buildString {
+            appendFormField(boundary, "requestId", requestId)
+            appendFormField(boundary, "taskId", taskId.toString())
+            appendFormField(boundary, "title", title)
+            append("--$boundary\r\n")
+            append("Content-Disposition: form-data; name=\"file\"; filename=\"${file.name}\"\r\n")
+            append("Content-Type: application/octet-stream\r\n\r\n")
+        }.toByteArray(Charsets.UTF_8)
+        val tail = "\r\n--$boundary--\r\n".toByteArray(Charsets.UTF_8)
+        val total = head.size + file.length() + tail.size
+        val body = RawBody("multipart/form-data; boundary=$boundary", total) { out ->
+            out.write(head)
+            val size = file.length().coerceAtLeast(1L)
+            var sent = 0L
+            var lastPercent = -1
+            file.inputStream().use { input ->
+                val buffer = ByteArray(16 * 1024)
+                while (true) {
+                    val read = input.read(buffer)
+                    if (read < 0) break
+                    out.write(buffer, 0, read)
+                    sent += read
+                    val percent = (sent * 100 / size).toInt().coerceAtMost(100)
+                    if (percent != lastPercent) {
+                        lastPercent = percent
+                        main.post { onProgress(percent) }
+                    }
+                }
+            }
+            out.write(tail)
+        }
+        request(
+            "POST", "projects/$projectId/materials/files/", null,
+            done = done, readTimeoutMillis = 120_000, rawBody = body,
+        )
     }
     private fun delete(path: String, done: (Result<JSONObject>) -> Unit) = request("DELETE", path, null, done)
 
@@ -452,13 +532,22 @@ object ApiClient {
 
         val materials = json.optJSONArray("materials") ?: JSONArray()
         val materialNamesByProject = mutableMapOf<Long, MutableList<ProjectMaterial>>()
+        val taskFilesByTask = mutableMapOf<Long, MutableList<TaskFile>>()
         for (i in 0 until materials.length()) {
             val item = materials.optJSONObject(i) ?: continue
             val pid = item.optString("projectId").toLongOrNull() ?: continue
+            val materialId = item.optString("id").toLongOrNull() ?: continue
             materialNamesByProject.getOrPut(pid) { mutableListOf() }.add(
-                ProjectMaterial(item.optString("id").toLongOrNull() ?: continue, item.optString("title"),
+                ProjectMaterial(materialId, item.optString("title"),
                     item.optString("description"), item.optString("url"))
             )
+            val taskId = item.optString("taskId").toLongOrNull()
+            if (taskId != null && item.optString("kind") == "file") {
+                taskFilesByTask.getOrPut(taskId) { mutableListOf() }.add(
+                    TaskFile(materialId, item.optString("title"), item.optString("fileName"),
+                        item.optLong("fileSize"))
+                )
+            }
         }
 
         val projects = json.optJSONArray("projects") ?: JSONArray()
@@ -496,17 +585,17 @@ object ApiClient {
             )
         }
 
-        val tasks = json.optJSONArray("tasks") ?: JSONArray()
-        TaskRepository.replaceFromServer((0 until tasks.length()).mapNotNull { i ->
-            val t = tasks.optJSONObject(i) ?: return@mapNotNull null
-            val id = t.optString("id").toLongOrNull() ?: return@mapNotNull null
-            val pid = t.optString("projectId").toLongOrNull() ?: return@mapNotNull null
-            val assignee = t.optString("assigneeId").toLongOrNull()?.let { if (it == currentId) Members.ME_ID else it }
-            Task(
-                id = id, projectId = pid, number = (t.optInt("position", i) + 1),
-                title = t.optString("title"), description = t.optString("description"),
-                status = when (t.optString("status")) {
-                    "in_progress" -> TaskStatus.IN_PROGRESS
+            val tasks = json.optJSONArray("tasks") ?: JSONArray()
+            TaskRepository.replaceFromServer((0 until tasks.length()).mapNotNull { i ->
+                val t = tasks.optJSONObject(i) ?: return@mapNotNull null
+                val id = t.optString("id").toLongOrNull() ?: return@mapNotNull null
+                val pid = t.optString("projectId").toLongOrNull() ?: return@mapNotNull null
+                val assignee = t.optString("assigneeId").toLongOrNull()?.let { if (it == currentId) Members.ME_ID else it }
+                Task(
+                    id = id, projectId = pid, number = (t.optInt("position", i) + 1),
+                    title = t.optString("title"), description = t.optString("description"),
+                    status = when (t.optString("status")) {
+                        "in_progress" -> TaskStatus.IN_PROGRESS
                     "in_review" -> TaskStatus.REVIEW
                     "done" -> TaskStatus.DONE
                     else -> TaskStatus.TODO
@@ -520,6 +609,9 @@ object ApiClient {
                         .map { if (it == currentId) Members.ME_ID else it }.distinct()
                 },
                 wireStatus = t.optString("status"),
+                    resultUrl = t.optString("resultUrl"),
+                    submittedMillis = parseMillis(t.optString("submittedAt")),
+                    files = taskFilesByTask[id].orEmpty(),
             )
         })
     }

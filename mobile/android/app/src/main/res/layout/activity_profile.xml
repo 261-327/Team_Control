@@ -321,6 +321,24 @@
                     android:textColor="@color/text_hint"
                     android:textSize="14sp" />
 
+                <EditText
+                    android:id="@+id/etColleagueUsername"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_edittext"
+                    android:hint="@string/colleague_username_hint"
+                    android:inputType="text"
+                    android:padding="12dp" />
+
+                <androidx.appcompat.widget.AppCompatButton
+                    android:id="@+id/btnSendColleagueRequest"
+                    style="@style/SipiPrimaryButton"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:text="@string/colleague_send_request" />
+
                 <LinearLayout
                     android:id="@+id/colleaguesList"
                     android:layout_width="match_parent"

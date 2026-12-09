@@ -23,6 +23,7 @@ object Directions {
     val all = listOf(TEAM, "Разработка", "Дизайн", "Тестирование", "Документация")
 }
 
+data class TaskFile(val id: Long, val title: String, val fileName: String, val fileSize: Long)
 data class Comment(
     val authorId: Long,
     val text: String,
@@ -54,7 +55,11 @@ data class Task(
     val history: List<HistoryEntry> = emptyList(),
     val assigneeIds: List<Long>? = null,
     val wireStatus: String? = null,
+    val resultUrl: String = "",
+    val submittedMillis: Long? = null,
+    val files: List<TaskFile> = emptyList(),
 )
+
 
 fun TaskStatus.historyName(): String = when (this) {
     TaskStatus.TODO -> "К выполнению"

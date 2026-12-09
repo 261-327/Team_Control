@@ -466,4 +466,21 @@
 
     <string name="task_start_work">Начать работу</string>
 
+    <string name="task_next_step">Следующий шаг</string>
+    <string name="task_next_step_hint">Готово? Поделись результатом и передай задачу руководителю.</string>
+    <string name="task_result_link">Ссылка на результат</string>
+    <string name="task_result_link_placeholder">https://…</string>
+    <string name="task_result_link_hint">Необязательно. Подойдут GitHub, Figma или документ</string>
+    <string name="task_result_link_invalid">Нужна ссылка, начинающаяся с https://</string>
+    <string name="task_submit_for_review_btn">Отправить на проверку</string>
+    <string name="task_files">Файлы</string>
+    <string name="task_files_hint">До 3 МБ на файл.</string>
+    <string name="task_attach_file">Прикрепить файл</string>
+    <string name="task_file_too_big">Файл больше 3 МБ</string>
+    <string name="task_file_unsupported">Поддерживаются PDF, DOCX, TXT, MD, CSV, PNG и JPEG</string>
+    <string name="task_file_uploaded">Файл прикреплён к задаче</string>
+    <string name="colleague_username_hint">Никнейм или @никнейм</string>
+    <string name="colleague_send_request">Отправить заявку</string>
+
+
 </resources>

@@ -28,6 +28,12 @@ import com.example.sipi_ai.util.formatDeadline
 import com.example.sipi_ai.util.formatShortDate
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.tabs.TabLayout
+import android.net.Uri
+import android.provider.OpenableColumns
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
+import java.io.File
+import java.util.UUID
 
 class TaskDetailActivity : AppCompatActivity() {
 
@@ -37,6 +43,10 @@ class TaskDetailActivity : AppCompatActivity() {
 
     private val commentAdapter = CommentAdapter()
     private val historyAdapter = HistoryAdapter()
+
+    private val pickTaskFile = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri -> uri?.let { uploadTaskFile(it) } }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -79,6 +89,16 @@ class TaskDetailActivity : AppCompatActivity() {
         binding.tvStatus.setOnClickListener { showStatusDialog() }
         binding.btnChangeStatus.setOnClickListener { showStatusDialog() }
         binding.btnTakeTask.setOnClickListener { takeTask() }
+        binding.btnSubmitReview.setOnClickListener { submitForReview() }
+        binding.btnAttachFile.setOnClickListener {
+            pickTaskFile.launch(
+                arrayOf(
+                    "application/pdf",
+                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+                    "text/plain", "text/markdown", "text/csv", "image/png", "image/jpeg",
+                )
+            )
+        }
     }
 
     override fun onResume() {
@@ -91,12 +111,21 @@ class TaskDetailActivity : AppCompatActivity() {
         return true
     }
 
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        // Редактирование и удаление — только для руководителя проекта
+        val canManage = TaskRepository.get(taskId)?.let { TaskRepository.canManageTask(it) } == true
+        menu.findItem(R.id.action_edit)?.isVisible = canManage
+        menu.findItem(R.id.action_delete)?.isVisible = canManage
+
+        return super.onPrepareOptionsMenu(menu)
+    }
+
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        R.id.action_edit -> {
+        R.id.action_edit -> if (!canManageCurrentTask()) true else {
             startActivity(TaskEditActivity.intent(this, taskId, null))
             true
         }
-        R.id.action_delete -> {
+        R.id.action_delete -> if (!canManageCurrentTask()) true else {
             confirmDelete()
             true
         }
@@ -108,6 +137,8 @@ class TaskDetailActivity : AppCompatActivity() {
         return true
     }
 
+    private fun canManageCurrentTask(): Boolean =
+        TaskRepository.get(taskId)?.let { TaskRepository.canManageTask(it) } == true
     private fun render() {
         val task = TaskRepository.get(taskId)
         if (task == null) {
@@ -115,6 +146,7 @@ class TaskDetailActivity : AppCompatActivity() {
             finish()
             return
         }
+        invalidateOptionsMenu()
         val project = ProjectRepository.get(task.projectId)
         val names = MemberNames(this)
         val code = if (project != null) "${project.key}-${task.number}" else "#${task.number}"
@@ -139,7 +171,14 @@ class TaskDetailActivity : AppCompatActivity() {
         // Показываем кнопку "Взять" для неназначенных TODO задач
         val canTake = TaskRepository.canTakeTask(task)
         binding.btnTakeTask.isVisible = canTake
-        binding.btnChangeStatus.isVisible = TaskRepository.canChangeStatus(task)
+        val canSubmit = task.status == TaskStatus.IN_PROGRESS &&
+                TaskRepository.allowedStatuses(task).contains(TaskStatus.REVIEW)
+        binding.cardNextStep.isVisible = canSubmit
+        binding.btnChangeStatus.isVisible = TaskRepository.canChangeStatus(task) && !canSubmit
+        if (canSubmit && binding.etResultUrl.text.isNullOrEmpty()) {
+            binding.etResultUrl.setText(task.resultUrl)
+        }
+        renderFiles(task)
 
         binding.tabDiscussion.getTabAt(0)?.text = "${getString(R.string.task_discussion)}  ${task.comments.size}"
         binding.tabDiscussion.getTabAt(1)?.text = "${getString(R.string.task_history)}  ${task.history.size}"
@@ -245,7 +284,108 @@ class TaskDetailActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun renderFiles(task: com.example.sipi_ai.data.Task) {
+        binding.tvFilesCount.text = task.files.size.toString()
+        binding.tvFilesEmpty.isVisible = task.files.isEmpty()
+        binding.filesList.removeAllViews()
+        val gap = (8 * resources.displayMetrics.density).toInt()
+        task.files.forEach { file ->
+            binding.filesList.addView(TextView(this).apply {
+                text = "${file.title} · ${formatSize(file.fileSize)}"
+                textSize = 15f
+                setTextColor(getColor(R.color.text_primary))
+                setPadding(0, gap, 0, 0)
+            })
+        }
+    }
+
+    private fun submitForReview() {
+        val task = TaskRepository.get(taskId) ?: return
+        val url = binding.etResultUrl.text?.toString()?.trim().orEmpty()
+        if (url.isNotEmpty() && !url.startsWith("https://") && !url.startsWith("http://")) {
+            binding.etResultUrl.error = getString(R.string.task_result_link_invalid)
+            return
+        }
+        confirmTaskSubmitForReview(task) {
+            binding.btnSubmitReview.isEnabled = false
+            ApiClient.moveTask(taskId, "in_review", { result ->
+                binding.btnSubmitReview.isEnabled = true
+                result.onSuccess {
+                    ApiClient.applyMutation(it, UserStore(this))
+                    binding.etResultUrl.text?.clear()
+                    Toast.makeText(this, R.string.task_submitted, Toast.LENGTH_SHORT).show()
+                    render()
+                }.onFailure {
+                    Toast.makeText(this, it.message ?: "Не удалось отправить на проверку", Toast.LENGTH_LONG).show()
+                }
+            }, resultUrl = url)
+        }
+    }
+
+    private fun uploadTaskFile(uri: Uri) {
+        val task = TaskRepository.get(taskId) ?: return
+        val name = displayName(uri)
+        val extension = name.substringAfterLast('.', "").lowercase()
+        if (extension !in ALLOWED_EXTENSIONS) {
+            Toast.makeText(this, R.string.task_file_unsupported, Toast.LENGTH_LONG).show()
+            return
+        }
+        // Копируем файл в кеш с его исходным именем: сервер сохранит имя для скачивания
+        val dir = File(cacheDir, "task-upload-${UUID.randomUUID()}").apply { mkdirs() }
+        val copy = File(dir, name)
+        val copied = runCatching {
+            contentResolver.openInputStream(uri)?.use { input ->
+                copy.outputStream().use { input.copyTo(it) }
+            }
+        }.isSuccess
+        if (!copied || copy.length() == 0L) {
+            cleanup(copy)
+            Toast.makeText(this, "Не удалось прочитать файл", Toast.LENGTH_LONG).show()
+            return
+        }
+        if (copy.length() > MAX_FILE_BYTES) {
+            cleanup(copy)
+            Toast.makeText(this, R.string.task_file_too_big, Toast.LENGTH_LONG).show()
+            return
+        }
+        ApiClient.uploadTaskFile(
+            projectId = task.projectId,
+            taskId = taskId,
+            title = name,
+            file = copy,
+            requestId = UUID.randomUUID().toString(),
+            onProgress = {},
+            done = { result ->
+                cleanup(copy)
+                result.onSuccess {
+                    ApiClient.applyMutation(it, UserStore(this))
+                    Toast.makeText(this, R.string.task_file_uploaded, Toast.LENGTH_SHORT).show()
+                    render()
+                }.onFailure {
+                    Toast.makeText(this, it.message ?: "Не удалось загрузить файл", Toast.LENGTH_LONG).show()
+                }
+            },
+        )
+    }
+
+    private fun displayName(uri: Uri): String =
+        contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+            ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+            ?: "file"
+
+    private fun cleanup(file: File) {
+        file.delete()
+        file.parentFile?.delete()
+    }
     companion object {
+        private val ALLOWED_EXTENSIONS = setOf("pdf", "docx", "txt", "md", "csv", "png", "jpg", "jpeg")
+        private const val MAX_FILE_BYTES = 3L * 1024 * 1024
+
+        private fun formatSize(bytes: Long): String = when {
+            bytes < 1024 -> "$bytes Б"
+            bytes < 1024 * 1024 -> "${bytes / 1024} КБ"
+            else -> String.format(java.util.Locale.US, "%.1f МБ", bytes / (1024.0 * 1024.0))
+        }
         private const val EXTRA_TASK_ID = "task_id"
 
         fun intent(context: Context, taskId: Long): Intent =
