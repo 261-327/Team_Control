@@ -655,30 +655,45 @@ def auth_password_reset_confirm(request):
 
 
 def thumbnail(request):
+    import warnings
     from base64 import b64encode
     from io import BytesIO
     from PIL import Image, ImageOps
 
     file = request.FILES.get("file")
-    if not file or file.size > 3 * 1024 * 1024:
-        raise APIError("Выберите изображение размером до 3 МБ.")
+    limit = 3 * 1024 * 1024
+    if not file or file.size <= 0:
+        raise APIError("Выберите изображение JPEG, PNG или WebP.")
+    if file.size > limit:
+        raise APIError("Размер изображения должен быть до 3 МБ.", "file_too_large", 413)
+    raw = file.read(limit + 1)
+    if len(raw) != file.size or len(raw) > limit:
+        raise APIError("Не удалось прочитать изображение целиком.")
     try:
-        with Image.open(file, formats=("JPEG", "PNG", "WEBP")) as image:
-            if image.width * image.height > 20_000_000:
-                raise APIError("Изображение должно быть не больше 20 мегапикселей.")
-            tile = ImageOps.fit(ImageOps.exif_transpose(image).convert("RGBA"), (128, 128),
-                                method=Image.Resampling.LANCZOS)
-            output = BytesIO()
-            tile.save(output, format="WEBP", quality=80)
-    except (OSError, ValueError, Image.DecompressionBombError) as exc:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(BytesIO(raw), formats=("JPEG", "PNG", "WEBP")) as image:
+                if image.width * image.height > 20_000_000:
+                    raise APIError("Изображение должно быть не больше 20 мегапикселей.")
+                image.verify()
+            with Image.open(BytesIO(raw), formats=("JPEG", "PNG", "WEBP")) as image:
+                # Decode and re-encode only pixels: no source filename, EXIF or original bytes.
+                image.seek(0)
+                tile = ImageOps.fit(ImageOps.exif_transpose(image).convert("RGBA"), (128, 128),
+                                    method=Image.Resampling.LANCZOS)
+                output = BytesIO()
+                tile.save(output, format="WEBP", quality=80)
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError,
+            Image.DecompressionBombWarning) as exc:
         raise APIError("Выберите исправный файл JPEG, PNG или WebP.") from exc
     return "data:image/webp;base64," + b64encode(output.getvalue()).decode("ascii")
 
 
-@endpoint(("POST",), multipart=True)
+@endpoint(("POST", "DELETE"), multipart=True)
 def profile_avatar(request):
-    request.user.avatar = thumbnail(request)
-    request.user.save(update_fields=["avatar"])
+    avatar = "" if request.method == "DELETE" else thumbnail(request)
+    # A single row update persists replacement/removal atomically, without file storage.
+    WorkspaceUser.objects.filter(pk=request.user.pk).update(avatar=avatar)
     return {"snapshot": snapshot(request)}
 
 
