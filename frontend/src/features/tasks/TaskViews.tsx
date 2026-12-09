@@ -1,4 +1,5 @@
 "use client";
+import { ProjectSymbol } from "@/components/ui";
 import { isAssigned } from "@/lib/permissions";
 
 import Link from "next/link";
@@ -296,7 +297,7 @@ export function ProjectMiniCard({ id }: { id: string }) {
     <Link href={`/projects/${id}`} className="project-mini-card">
       <div className="project-mini-top">
         <span className={`project-icon ${project.color}`}>
-          <Icon name={project.symbol} />
+          <ProjectSymbol project={project} />
         </span>
         <Icon name="upRight" size={17} />
       </div>

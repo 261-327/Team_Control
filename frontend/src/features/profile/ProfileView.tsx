@@ -25,6 +25,7 @@ export function ProfileView() {
   const [editingRole, setEditingRole] = useState("");
   const [bio, setBio] = useState(user.bio);
   const action = useAction();
+  const avatarAction = useAction();
   const logoutAction = useAction();
   const ui = useUi();
   const router = useRouter();
@@ -81,6 +82,41 @@ export function ProfileView() {
         <div className="profile-main">
           <section className="panel profile-form">
             <h2>Личная информация</h2>
+            <Field
+              label="Загрузить аватар"
+              hint="JPEG, PNG или WebP до 3 МБ и 20 мегапикселей. Сохранится сразу после выбора."
+            >
+              <input
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                disabled={avatarAction.busy}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  event.target.value = "";
+                  if (file)
+                    void avatarAction.run(
+                      () => client.uploadAvatar(file),
+                      () => ui.notify("Аватар обновлён"),
+                    );
+                }}
+              />
+            </Field>
+            {user.avatar && (
+              <Button
+                type="button"
+                variant="ghost"
+                loading={avatarAction.busy}
+                onClick={() =>
+                  void avatarAction.run(
+                    () => client.deleteAvatar(),
+                    () => ui.notify("Аватар удалён"),
+                  )
+                }
+              >
+                Удалить аватар
+              </Button>
+            )}
+            <FormError error={avatarAction.error} />
             <form
               onSubmit={(e) => {
                 e.preventDefault();

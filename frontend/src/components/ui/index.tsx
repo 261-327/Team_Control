@@ -54,8 +54,41 @@ export function Avatar({ user, size = "sm" }: { user?: User; size?: "xs" | "sm" 
       className={`avatar avatar-${size} ${user?.color || "neutral"}`}
       title={user?.name || "Не назначен"}
     >
-      {user ? initials(user.name) : <Icon name="user" size={14} />}
+      {user?.avatar ? (
+        <Image
+          src={user.avatar}
+          width={128}
+          height={128}
+          alt=""
+          className="uploaded-avatar"
+          unoptimized
+        />
+      ) : user ? (
+        initials(user.name)
+      ) : (
+        <Icon name="user" size={14} />
+      )}
     </span>
+  );
+}
+export function ProjectSymbol({
+  project,
+  size,
+}: {
+  project: { symbol: string; iconImage?: string };
+  size?: number;
+}) {
+  return project.iconImage ? (
+    <Image
+      src={project.iconImage}
+      alt=""
+      width={128}
+      height={128}
+      className="uploaded-avatar"
+      unoptimized
+    />
+  ) : (
+    <Icon name={project.symbol} size={size} />
   );
 }
 export function Logo({ compact = false }: { compact?: boolean }) {

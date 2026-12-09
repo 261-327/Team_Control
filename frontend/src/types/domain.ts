@@ -5,6 +5,7 @@ export type User = {
   name: string;
   email: string;
   username: string;
+  avatar?: string;
   bio: string;
   color: string;
   kind: "student" | "teacher" | "staff";
@@ -23,6 +24,7 @@ export type Project = {
   name: string;
   description: string;
   color: string;
+  iconImage?: string;
   symbol: string;
   createdAt: string;
   columns: { id: Status; name: string; limit: number }[];
