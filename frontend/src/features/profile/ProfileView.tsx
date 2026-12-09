@@ -82,7 +82,10 @@ export function ProfileView() {
         <div className="profile-main">
           <section className="panel profile-form">
             <h2>Личная информация</h2>
-            <Field label="Загрузить аватар">
+            <Field
+              label="Загрузить аватар"
+              hint="JPEG, PNG или WebP до 3 МБ и 20 мегапикселей. Сохранится сразу после выбора."
+            >
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp"
@@ -98,6 +101,21 @@ export function ProfileView() {
                 }}
               />
             </Field>
+            {user.avatar && (
+              <Button
+                type="button"
+                variant="ghost"
+                loading={avatarAction.busy}
+                onClick={() =>
+                  void avatarAction.run(
+                    () => client.deleteAvatar(),
+                    () => ui.notify("Аватар удалён"),
+                  )
+                }
+              >
+                Удалить аватар
+              </Button>
+            )}
             <FormError error={avatarAction.error} />
             <form
               onSubmit={(e) => {
