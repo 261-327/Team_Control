@@ -9,6 +9,7 @@ import { useUi } from "@/providers/UiContext";
 import { client } from "@/services/client";
 import { Avatar, Button, Field, FormError, Modal, useAction } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
+import { FilePicker } from "@/components/ui/FilePicker";
 
 import { RoleEditor } from "@/features/projects/RoleFields";
 import { professions, pluralWord } from "@/lib/format";
@@ -172,12 +173,12 @@ export function ProfileView() {
                   }}
                 >
                   <Field label="Выбрать файл" hint="JPEG, PNG или WebP до 3 МБ и 20 мегапикселей.">
-                    <input
-                      type="file"
+                    <FilePicker
                       accept="image/png,image/jpeg,image/webp"
                       disabled={avatarAction.busy}
-                      onChange={(event) => {
-                        setAvatarFile(event.target.files?.[0] ?? null);
+                      fileName={avatarFile?.name}
+                      onFile={(file) => {
+                        setAvatarFile(file);
                         avatarAction.setError("");
                       }}
                     />

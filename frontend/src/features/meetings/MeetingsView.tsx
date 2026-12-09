@@ -7,6 +7,7 @@ import { useReadyData } from "@/providers/DataProvider";
 import { useUi } from "@/providers/UiContext";
 import { Button, ConfirmDialog, Field, FormError, Modal, useAction } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
+import { FilePicker } from "@/components/ui/FilePicker";
 import type { MeetingRecording, MeetingRecordings } from "@/types/domain";
 
 const MAX_BYTES = 3 * 1024 * 1024;
@@ -224,26 +225,23 @@ function Meetings({ projectId }: { projectId: string }) {
                 ? "Подключаем микрофон…"
                 : "Записать с микрофона"}
           </Button>
-          <label className="btn btn-secondary meeting-file">
-            <Icon name="paperclip" size={17} /> Прикрепить аудио
-            <input
-              aria-label="Прикрепить аудио"
-              type="file"
-              accept=".wav,.mp3,.m4a,.mp4,.ogg,.flac,.webm"
-              disabled={!list?.ready || recording || starting || action.busy}
-              onChange={(e) => {
-                const value = e.target.files?.[0];
-                e.target.value = "";
-                if (!value) return;
-                if (!value.size || value.size > MAX_BYTES) {
-                  setError("Выберите непустую запись до 3 МБ.");
-                  return;
-                }
-                setFile(value);
-                setError("");
-              }}
-            />
-          </label>
+          <FilePicker
+            className="btn btn-secondary meeting-file"
+            mode="compact"
+            label="Прикрепить аудио"
+            icon={<Icon name="paperclip" size={17} />}
+            aria-label="Прикрепить аудио"
+            accept=".wav,.mp3,.m4a,.mp4,.ogg,.flac,.webm"
+            disabled={!list?.ready || recording || starting || action.busy}
+            onFile={(value) => {
+              if (!value.size || value.size > MAX_BYTES) {
+                setError("Выберите непустую запись до 3 МБ.");
+                return;
+              }
+              setFile(value);
+              setError("");
+            }}
+          />
         </div>
         <p className="muted">
           До 10 минут и 3 МБ. Перед записью спросите согласие участников. Расшифровку увидит команда

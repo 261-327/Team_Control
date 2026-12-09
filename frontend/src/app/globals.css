@@ -5506,7 +5506,7 @@ button.stat-card:hover {
     margin-top: 12px;
   }
   .task-detail-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
   .task-detail-aside {
     order: -1;

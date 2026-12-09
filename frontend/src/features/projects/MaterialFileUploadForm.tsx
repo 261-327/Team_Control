@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button, Field, FormError, Modal } from "@/components/ui";
+import { FilePicker } from "@/components/ui/FilePicker";
 import { useUi } from "@/providers/UiContext";
 import { client } from "@/services/client";
-import { FILE_ACCEPT, FILE_FORMATS, fileError } from "@/lib/attachments";
+import { FILE_ACCEPT, FILE_FORMATS, fileError, formatFileSize } from "@/lib/attachments";
 
 export function MaterialFileUploadForm({
   projectId,
@@ -23,6 +24,12 @@ export function MaterialFileUploadForm({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const controller = useRef<AbortController | null>(null);
+
+  const selectFile = (selected: File | null) => {
+    setFile(selected);
+    if (selected && !title) setTitle(selected.name);
+    setError(selected ? fileError(selected) || "" : "");
+  };
 
   useEffect(() => () => controller.current?.abort(), []);
 
@@ -71,17 +78,12 @@ export function MaterialFileUploadForm({
         }}
       >
         <Field label="Файл" hint={`${FILE_FORMATS}. До 3 МБ`} required>
-          <input
-            type="file"
+          <FilePicker
             accept={FILE_ACCEPT}
-            required
             disabled={busy}
-            onChange={(event) => {
-              const selected = event.target.files?.[0] || null;
-              setFile(selected);
-              if (selected && !title) setTitle(selected.name);
-              setError("");
-            }}
+            fileName={file?.name}
+            fileSize={file ? formatFileSize(file.size) : undefined}
+            onFile={(selected) => selectFile(selected)}
           />
         </Field>
         <Field label="Название материала">

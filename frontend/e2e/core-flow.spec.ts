@@ -181,8 +181,33 @@ for (const width of [390, 768, 1440]) {
     ]) {
       await page.goto(route);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      const layout = await page.evaluate(() => {
+        const viewport = window.innerWidth;
+        const offenders = [...document.body.querySelectorAll<HTMLElement>("*")]
+          .map((element) => {
+            const rect = element.getBoundingClientRect();
+            return {
+              tag: element.tagName.toLowerCase(),
+              className: typeof element.className === "string" ? element.className : "",
+              text: element.textContent?.trim().slice(0, 60) || "",
+              left: Math.round(rect.left),
+              right: Math.round(rect.right),
+              width: Math.round(rect.width),
+              scrollWidth: element.scrollWidth,
+            };
+          })
+          .filter((element) => element.right > viewport + 1)
+          .sort((a, b) => b.right - a.right)
+          .slice(0, 8);
+        return {
+          viewport,
+          documentWidth: document.documentElement.scrollWidth,
+          offenders,
+        };
+      });
       expect(
-        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1),
+        layout.documentWidth <= layout.viewport + 1,
+        `Horizontal overflow at ${route}: ${JSON.stringify(layout)}`,
       ).toBe(true);
     }
     await page.goto(`/projects/${pid}`);
