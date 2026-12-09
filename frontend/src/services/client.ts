@@ -258,8 +258,9 @@ class HttpClient implements DataClient {
       typeof value === "string" ? { symbol: value } : { file: value };
     await this.upload(`projects/${id}/icon/`, input, () => {});
   };
-  updateProfile = async (name: string, bio: string) => {
-    await this.mutate("profile", "PATCH", { name, bio });
+  updateProfile = async (firstName: string, lastName: string, bio: string) => {
+    const name = [firstName.trim(), lastName.trim()].filter(Boolean).join(" ");
+    await this.mutate("profile", "PATCH", { firstName, lastName, name, bio });
   };
   claimTask = async (taskId: string) => {
     await this.mutate(`tasks/${taskId}/claim`, "POST", {});

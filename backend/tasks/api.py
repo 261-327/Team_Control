@@ -139,6 +139,8 @@ def endpoint(methods=("GET",), public=False, multipart=False):
 def text(data, key, maximum=255, required=False):
     labels = {
         "name": "Имя или название",
+        "firstName": "Имя",
+        "lastName": "Фамилия",
         "title": "Название",
         "description": "Описание",
         "username": "Логин",
@@ -715,9 +717,17 @@ def project_icon(request, project_id):
 
 @endpoint(("PATCH",))
 def profile(request):
-    name = text(request.data, "name", 100, True).split(" ", 1)
+    if "firstName" in request.data or "lastName" in request.data:
+        first_name = text(request.data, "firstName", 100, True)
+        last_name = text(request.data, "lastName", 100)
+        if last_name and len(first_name) + len(last_name) + 1 > 100:
+            raise APIError("Имя и фамилия вместе должны быть не длиннее 100 символов.")
+    else:
+        # Older clients, including Android, still send a combined name.
+        first_name, _, last_name = text(request.data, "name", 100, True).partition(" ")
     user = request.user
-    user.first_name, user.last_name = name[0], name[1] if len(name) > 1 else ""
+    user.first_name = first_name
+    user.last_name = last_name
     user.bio = text(request.data, "bio", 500)
     user.save(update_fields=["first_name", "last_name", "bio"])
     return {"snapshot": snapshot(request)}
