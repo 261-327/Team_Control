@@ -2081,19 +2081,21 @@ body,
   gap: var(--panel-inset);
   min-width: 0;
 }
-.profile-email {
+.profile-email,
+.profile-username-control {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 12px;
   margin-block: 24px;
 }
-.profile-email > .field {
+.profile-email > .field,
+.profile-username-control > .field {
   flex: 1 1 14rem;
   min-width: 0;
   margin: 0;
 }
-:root .profile-email :is(.field input, .btn) {
+:root :is(.profile-email, .profile-username-control) :is(.field input, .btn) {
   block-size: 44px;
   min-block-size: 44px;
   padding-block: 0;
@@ -4222,8 +4224,11 @@ body,
 .profile-account .profile-email {
   margin-block-end: 0;
 }
-.profile-account .profile-email > .field {
+.profile-account :is(.profile-email, .profile-username-control) > .field {
   flex-basis: 8rem;
+}
+.profile-username-control {
+  margin-block: 0;
 }
 .profile-roles-panel > .profile-project-roles {
   border-top: 0;

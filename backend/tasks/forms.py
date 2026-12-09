@@ -37,6 +37,12 @@ class WorkspaceUserCreationForm(UserCreationForm):
             "password_mismatch": "Пароли не совпадают. Введите одинаковый пароль в обоих полях.",
         }
 
+    def clean_username(self):
+        username = super().clean_username()
+        if username and username.startswith("@"):
+            raise forms.ValidationError("Введите логин без начального символа @.")
+        return username
+
     def clean_email(self):
         email = self.cleaned_data["email"].strip().lower()
         if (

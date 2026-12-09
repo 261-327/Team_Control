@@ -70,6 +70,7 @@ export interface DataClient {
     password: string,
   ): Promise<{ expiresAt: string; resendAt: string }>;
   confirmEmailChange(code: string): Promise<void>;
+  changeUsername(username: string): Promise<void>;
   uploadAvatar(file: File): Promise<void>;
   deleteAvatar(): Promise<void>;
   renameProject(id: string, name: string): Promise<void>;
