@@ -4,6 +4,7 @@ from datetime import timedelta
 from django.utils import timezone
 from django.db import transaction
 from django.db.models import Q
+from django.db.models.functions import Lower
 from django.shortcuts import get_object_or_404
 
 from .api import APIError, accessible, endpoint, identifier, project_for, text
@@ -48,8 +49,10 @@ def colleagues(request):
     username = text(request.data, 'username', 150, True)
     users = WorkspaceUser.objects.filter(is_active=True)
     person = users.filter(username=username).first()
-    if not person and username.startswith('@'):
-        person = users.filter(username=username[1:]).first()
+    if not person:
+        person = users.alias(username_key=Lower('username')).filter(
+            username_key=username.removeprefix('@').lower()
+        ).first()
     if not person:
         raise APIError('Пользователь с таким никнеймом не найден.')
     if person.pk == request.user.pk:

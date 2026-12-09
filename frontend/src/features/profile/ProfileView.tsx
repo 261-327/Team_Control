@@ -14,6 +14,7 @@ import { RoleEditor } from "@/features/projects/RoleFields";
 import { professions, pluralWord } from "@/lib/format";
 
 import { EmailChangeForm } from "./EmailChangeForm";
+import { UsernameChangeForm } from "./UsernameChangeForm";
 import { ColleaguesView } from "./ColleaguesView";
 import { AppearanceSettings } from "./AppearanceSettings";
 
@@ -208,9 +209,7 @@ export function ProfileView() {
                 </form>
               </Modal>
             )}
-            <Field label="Никнейм" hint="По этому нику тебя можно найти и добавить в коллеги.">
-              <input value={user.username} readOnly autoComplete="username" />
-            </Field>
+            <UsernameChangeForm currentUsername={user.username} />
             <EmailChangeForm currentEmail={user.email} />
           </section>
           <section

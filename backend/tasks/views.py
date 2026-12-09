@@ -61,7 +61,9 @@ def register_view(request):
                 # Another registration may have saved the same email after validation.
                 if WorkspaceUser.objects.annotate(normalized_email=Lower(Trim('email'))).filter(normalized_email=form.cleaned_data['email']).exists():
                     form.add_error('email', 'Эта почта уже зарегистрирована. Войдите в существующий аккаунт или укажите другую почту.')
-                elif WorkspaceUser.objects.filter(username=form.cleaned_data['username']).exists():
+                elif WorkspaceUser.objects.alias(username_key=Lower('username')).filter(
+                    username_key=form.cleaned_data['username'].lower()
+                ).exists():
                     form.add_error('username', 'Этот логин уже занят. Выберите другой.')
                 else:
                     raise
@@ -745,8 +747,10 @@ class ColleagueSearchForm(forms.Form):
 def find_colleague(username):
     users=WorkspaceUser.objects.filter(is_active=True)
     user=users.filter(username=username).first()
-    if not user and username.startswith('@'):
-        user=users.filter(username=username[1:]).first()
+    if not user:
+        user = users.alias(username_key=Lower('username')).filter(
+            username_key=username.removeprefix('@').lower()
+        ).first()
     return user
 
 

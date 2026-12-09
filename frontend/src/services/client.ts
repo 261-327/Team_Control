@@ -244,6 +244,9 @@ class HttpClient implements DataClient {
     this.revision++;
     this.publish(result.snapshot);
   };
+  changeUsername = async (username: string) => {
+    await this.mutate("profile/username", "PATCH", { username });
+  };
   deleteAvatar = async () => {
     await this.mutate("profile/avatar/", "DELETE");
   };

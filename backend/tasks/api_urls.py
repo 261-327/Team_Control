@@ -33,6 +33,7 @@ urlpatterns = [
     path("auth/password-reset/", api.auth_password_reset_request),
     path("auth/password-reset/confirm/", api.auth_password_reset_confirm),
     path("profile/avatar/", api.profile_avatar),
+    path("profile/username/", api.profile_username),
     path("projects/<int:project_id>/icon/", api.project_icon),
     path("profile/", api.profile),
     path("directory/", api.directory),
