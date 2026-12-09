@@ -5,6 +5,8 @@ export type User = {
   name: string;
   email: string;
   username: string;
+  firstName?: string;
+  lastName?: string;
   avatar?: string;
   bio: string;
   color: string;

@@ -215,7 +215,7 @@ test("a delayed save response cannot restore private data after logout", async (
     await delay;
     await route.fulfill({ response });
   });
-  await page.getByLabel("Имя и фамилия").fill("Обновлённое имя");
+  await page.getByLabel("Имя", { exact: true }).fill("Обновлённое имя");
   await page.getByRole("button", { name: "Сохранить изменения", exact: true }).click();
   await saved;
   await page.getByRole("button", { name: "Выйти из аккаунта", exact: true }).click();

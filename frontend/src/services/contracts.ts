@@ -74,7 +74,7 @@ export interface DataClient {
   deleteAvatar(): Promise<void>;
   renameProject(id: string, name: string): Promise<void>;
   setProjectIcon(id: string, value: File | string): Promise<void>;
-  updateProfile(name: string, bio: string): Promise<void>;
+  updateProfile(firstName: string, lastName: string, bio: string): Promise<void>;
   updateMyRole(projectId: string, role: RoleInput): Promise<void>;
   updateMemberRole(projectId: string, userId: string, role: RoleInput): Promise<void>;
   inviteColleague(projectId: string, connectionId: string): Promise<void>;
