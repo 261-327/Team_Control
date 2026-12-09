@@ -1385,7 +1385,7 @@ body,
   min-width: 0;
   font: 600 0.875rem/1.5 var(--font-sans);
 }
-.discussion-panel .comment-form input[type="file"] {
+.discussion-panel .comment-form input[type="file"]:not(.file-picker__input) {
   min-width: 0;
   width: 100%;
   font: 400 0.875rem/1.5 var(--font-sans);
@@ -4231,7 +4231,7 @@ body,
   border-radius: var(--radius-control);
   font-weight: 600;
 }
-.profile-account input[type="file"] {
+.profile-account input[type="file"]:not(.file-picker__input) {
   width: 100%;
   min-width: 0;
 }
@@ -4268,7 +4268,7 @@ body,
   margin: 0;
   gap: 8px;
 }
-.project-icon-settings input[type="file"] {
+.project-icon-settings input[type="file"]:not(.file-picker__input) {
   min-width: 0;
   max-width: 100%;
 }
