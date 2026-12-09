@@ -7,6 +7,7 @@ independently of the controls displayed in the browser.
 import json
 import logging
 import os
+import re
 import uuid
 from datetime import timedelta
 from functools import wraps
@@ -23,6 +24,7 @@ from django.core.mail import get_connection, send_mail
 from django.core.validators import URLValidator, validate_email
 from django.db import IntegrityError, transaction
 from django.db.models import Q
+from django.db.models.functions import Lower
 from django.http import Http404, JsonResponse
 from django.http.response import HttpResponseBase
 from django.middleware.csrf import get_token
@@ -139,6 +141,8 @@ def endpoint(methods=("GET",), public=False, multipart=False):
 def text(data, key, maximum=255, required=False):
     labels = {
         "name": "Имя или название",
+        "firstName": "Имя",
+        "lastName": "Фамилия",
         "title": "Название",
         "description": "Описание",
         "username": "Логин",
@@ -376,7 +380,8 @@ def auth_login(request):
     password = request.data.get("password", "")
     if not isinstance(password, str) or len(password) > 4096:
         raise APIError("Неверный логин или пароль.")
-    identity = (client_identity(request), username.lower())
+    login_name = username.removeprefix("@")
+    identity = (client_identity(request), login_name.lower())
     limited = "Слишком много попыток. Попробуйте через 5 минут."
     # Coarse ceilings also bound the number of per-identifier rows an attacker can create.
     require_rate("login-ip", (identity[0],), 100, 300, limited)
@@ -387,6 +392,10 @@ def auth_login(request):
         .order_by("pk")
         .first()
     )
+    if candidate is None:
+        candidate = WorkspaceUser.objects.alias(username_key=Lower("username")).filter(
+            username_key=login_name.lower()
+        ).first()
     user = authenticate(
         request, username=candidate.username if candidate else username, password=password
     )
@@ -714,10 +723,45 @@ def project_icon(request, project_id):
 
 
 @endpoint(("PATCH",))
+def profile_username(request):
+    username = text(request.data, "username", 33, True).removeprefix("@")
+    if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_]{4,31}", username):
+        raise APIError(
+            "Никнейм должен начинаться с латинской буквы и содержать от 5 до 32 символов. "
+            "Допустимы латинские буквы, цифры и подчёркивание.",
+            "invalid_username",
+        )
+    username = username.lower()
+    users = WorkspaceUser.objects
+    # Keep old accounts with a literal leading @ reachable under their existing login.
+    other_users = users.exclude(pk=request.user.pk).alias(username_key=Lower("username"))
+    taken = other_users.filter(username_key__in=(username, "@" + username))
+    if taken.exists():
+        raise APIError("Этот никнейм уже занят.", "username_taken", 409)
+    try:
+        # The unique index also checks simultaneous writes from other requests.
+        with transaction.atomic():
+            users.filter(pk=request.user.pk).update(username=username)
+    except IntegrityError:
+        if taken.exists():
+            raise APIError("Этот никнейм уже занят.", "username_taken", 409) from None
+        raise
+    return {"snapshot": snapshot(request)}
+
+
+@endpoint(("PATCH",))
 def profile(request):
-    name = text(request.data, "name", 100, True).split(" ", 1)
+    if "firstName" in request.data or "lastName" in request.data:
+        first_name = text(request.data, "firstName", 100, True)
+        last_name = text(request.data, "lastName", 100)
+        if last_name and len(first_name) + len(last_name) + 1 > 100:
+            raise APIError("Имя и фамилия вместе должны быть не длиннее 100 символов.")
+    else:
+        # Older clients, including Android, still send a combined name.
+        first_name, _, last_name = text(request.data, "name", 100, True).partition(" ")
     user = request.user
-    user.first_name, user.last_name = name[0], name[1] if len(name) > 1 else ""
+    user.first_name = first_name
+    user.last_name = last_name
     user.bio = text(request.data, "bio", 500)
     user.save(update_fields=["first_name", "last_name", "bio"])
     return {"snapshot": snapshot(request)}

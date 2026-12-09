@@ -45,6 +45,11 @@ class WorkspaceUser(AbstractUser):
         app_label = "tasks"
         constraints = [
             models.UniqueConstraint(
+                Lower("username"),
+                name="workspaceuser_unique_username_ci",
+                violation_error_message="Этот никнейм уже занят.",
+            ),
+            models.UniqueConstraint(
                 Lower(Trim("email")),
                 condition=~models.Q(email=""),
                 name="workspaceuser_unique_email_ci",

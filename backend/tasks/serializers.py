@@ -210,6 +210,11 @@ def snapshot(request):
             {
                 "id": str(person.pk),
                 "name": person.get_full_name().strip() or person.username,
+                **(
+                    {"firstName": person.first_name, "lastName": person.last_name}
+                    if person.pk == user.pk
+                    else {}
+                ),
                 "username": person.username if person.pk in visible_users else "",
                 "email": person.email
                 if person.pk in visible_users
