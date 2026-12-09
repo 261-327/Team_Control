@@ -9,6 +9,7 @@ import { useUi } from "@/providers/UiContext";
 import { client } from "@/services/client";
 import { Avatar, Button, Field, FormError, useAction } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
+import { FilePicker } from "@/components/ui/FilePicker";
 
 import { RoleEditor } from "@/features/projects/RoleFields";
 import { professions, pluralWord } from "@/lib/format";
@@ -86,19 +87,15 @@ export function ProfileView() {
               label="Загрузить аватар"
               hint="JPEG, PNG или WebP до 3 МБ и 20 мегапикселей. Сохранится сразу после выбора."
             >
-              <input
-                type="file"
+              <FilePicker
                 accept="image/png,image/jpeg,image/webp"
                 disabled={avatarAction.busy}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (file)
-                    void avatarAction.run(
-                      () => client.uploadAvatar(file),
-                      () => ui.notify("Аватар обновлён"),
-                    );
-                }}
+                onFile={(file) =>
+                  void avatarAction.run(
+                    () => client.uploadAvatar(file),
+                    () => ui.notify("Аватар обновлён"),
+                  )
+                }
               />
             </Field>
             {user.avatar && (

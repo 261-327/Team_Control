@@ -20,6 +20,7 @@ import {
   useAction,
 } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
+import { FilePicker } from "@/components/ui/FilePicker";
 import { dateLabel } from "@/lib/format";
 import { FILE_ACCEPT, fileError, formatFileSize } from "@/lib/attachments";
 import { TaskClaimActions } from "./TaskClaimActions";
@@ -449,16 +450,15 @@ export function TaskDetailView() {
                     }}
                     disabled={commentsAction.busy}
                   />
-                  <label>
+                  <div className="comment-file-picker">
                     Прикрепить файл к комментарию (до 3 МБ)
-                    <input
-                      type="file"
+                    <FilePicker
+                      mode="compact"
+                      label="Выбрать файл"
+                      aria-label="Прикрепить файл к комментарию"
                       accept={FILE_ACCEPT}
                       disabled={commentsAction.busy}
-                      onChange={(event) => {
-                        const file = event.target.files?.[0];
-                        event.target.value = "";
-                        if (!file) return;
+                      onFile={(file) => {
                         const error = fileError(file);
                         setCommentFileError(error);
                         if (!error) {
@@ -467,7 +467,7 @@ export function TaskDetailView() {
                         }
                       }}
                     />
-                  </label>
+                  </div>
                   {commentFileError && <p role="alert">{commentFileError}</p>}
                   {commentFile && (
                     <div>

@@ -21,6 +21,7 @@ import {
   useAction,
 } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
+import { FilePicker } from "@/components/ui/FilePicker";
 import { dateLabel, professions, plural, pluralWord, statusIcon } from "@/lib/format";
 import {
   defaultFilters,
@@ -1041,15 +1042,10 @@ export function ProjectSettingsView() {
               </select>
             </Field>
             <Field label="Загрузить изображение">
-              <input
-                type="file"
+              <FilePicker
                 accept="image/png,image/jpeg,image/webp"
                 disabled={iconAction.busy}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  event.target.value = "";
-                  if (file) void iconAction.run(() => client.setProjectIcon(projectId, file));
-                }}
+                onFile={(file) => void iconAction.run(() => client.setProjectIcon(projectId, file))}
               />
             </Field>
             <FormError error={iconAction.error} />

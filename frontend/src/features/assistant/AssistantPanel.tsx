@@ -9,6 +9,7 @@ import { canManage } from "@/lib/permissions";
 import { fromInputDate, toInputDate } from "@/lib/format";
 import { Button, ConfirmDialog, Field, FormError, Modal, useAction } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
+import { FilePicker } from "@/components/ui/FilePicker";
 import { FILE_ACCEPT, FILE_FORMATS, fileError, formatFileSize } from "@/lib/attachments";
 import type {
   AssistantAttachment,
@@ -657,26 +658,16 @@ function AssistantChat({
         {ready && (
           <>
             <div className="assistant-attachment-controls">
-              <label
+              <FilePicker
                 className="btn btn-ghost assistant-file-picker"
-                title="Прикрепить файл"
-                aria-disabled={
-                  busy || loading || !capabilities?.attachmentsReady || files.length >= 3
-                }
-              >
-                <Icon name="paperclip" size={17} /> <span>Прикрепить файл</span>
-                <input
-                  type="file"
-                  accept={FILE_ACCEPT}
-                  aria-label="Прикрепить файл к сообщению"
-                  disabled={busy || loading || !capabilities?.attachmentsReady || files.length >= 3}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = "";
-                    if (file) void upload(file);
-                  }}
-                />
-              </label>
+                mode="compact"
+                label="Прикрепить файл"
+                icon={<Icon name="paperclip" size={17} />}
+                accept={FILE_ACCEPT}
+                aria-label="Прикрепить файл к сообщению"
+                disabled={busy || loading || !capabilities?.attachmentsReady || files.length >= 3}
+                onFile={(file) => void upload(file)}
+              />
               <span>{message.length}/4000</span>
             </div>
             <form
