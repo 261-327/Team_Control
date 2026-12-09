@@ -48,7 +48,7 @@ function LoginForm({ register, data }: { register: boolean; data: Snapshot }) {
     ? Math.max(0, Math.ceil((challenge.expiresAt - tick) / 1000))
     : 0;
   return (
-    <div className="auth-page">
+    <div className="auth-page auth-login">
       <aside className="auth-story">
         <Link href="/">
           <Logo />
@@ -115,18 +115,7 @@ function LoginForm({ register, data }: { register: boolean; data: Snapshot }) {
                   }
                   required
                 >
-                  <input
-                    autoFocus
-                    className="otp-input"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
-                    inputMode="numeric"
-                    autoComplete="one-time-code"
-                    pattern="[0-9]{6}"
-                    maxLength={6}
-                    placeholder="000000"
-                    required
-                  />
+                  <CodeInput code={code} onChange={setCode} />
                 </Field>
               </>
             ) : (
@@ -259,5 +248,52 @@ function LoginForm({ register, data }: { register: boolean; data: Snapshot }) {
         </footer>
       </main>
     </div>
+  );
+}
+
+function CodeInput({
+  code,
+  onChange,
+  ...labels
+}: {
+  code: string;
+  onChange: (value: string) => void;
+  "aria-labelledby"?: string;
+  "aria-describedby"?: string;
+}) {
+  const [caret, setCaret] = useState(0);
+  return (
+    <span className="code-cells">
+      <input
+        {...labels}
+        autoFocus
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        pattern="[0-9]{6}"
+        required
+        value={code}
+        onClick={(event) => {
+          const input = event.currentTarget;
+          const bounds = input.getBoundingClientRect();
+          const index = Math.max(
+            0,
+            Math.min(
+              5,
+              code.length,
+              Math.floor((6 * (event.clientX - bounds.left)) / bounds.width),
+            ),
+          );
+          input.setSelectionRange(index, Math.min(index + 1, code.length));
+          setCaret(index);
+        }}
+        onSelect={(event) => setCaret(event.currentTarget.selectionStart ?? 0)}
+        onChange={(event) => onChange(event.target.value.replace(/\D/g, "").slice(0, 6))}
+      />
+      {Array.from({ length: 6 }, (_, index) => (
+        <span key={index} aria-hidden="true" data-active={index === Math.min(caret, 5)}>
+          {code[index]}
+        </span>
+      ))}
+    </span>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ProjectSymbol } from "@/components/ui";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useReadyData } from "@/providers/DataProvider";
@@ -16,7 +17,7 @@ export function ProjectSearchView() {
   const [query, setQuery] = useState("");
   const [searched, setSearched] = useState(false);
   const [results, setResults] = useState<
-    Pick<Project, "id" | "name" | "description" | "color" | "symbol">[]
+    Pick<Project, "id" | "name" | "description" | "color" | "symbol" | "iconImage">[]
   >([]);
   const action = useAction();
   return (
@@ -68,7 +69,7 @@ export function ProjectSearchView() {
             {results.map((project) => (
               <article className="panel directory-card" key={project.id}>
                 <span className={`project-icon large ${project.color}`}>
-                  <Icon name={project.symbol} size={28} />
+                  <ProjectSymbol project={project} size={28} />
                 </span>
                 <div>
                   <h2>{project.name}</h2>

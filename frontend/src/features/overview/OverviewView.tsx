@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ProjectSymbol } from "@/components/ui";
 import { useReadyData } from "@/providers/DataProvider";
 import { canManage, canOverview } from "@/lib/permissions";
 import { Avatar, EmptyState } from "@/components/ui";
@@ -106,7 +107,7 @@ export function OverviewView() {
             return (
               <Link className="overview-project-row" href={`/projects/${p.id}`} key={p.id}>
                 <span className={`project-icon ${p.color}`}>
-                  <Icon name={p.symbol} />
+                  <ProjectSymbol project={p} />
                 </span>
                 <div>
                   <h3>{p.name}</h3>

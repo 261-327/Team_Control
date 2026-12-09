@@ -8465,7 +8465,7 @@ button.stat-card:hover {
   font-size: 11px;
   line-height: 1.4;
 }
-.task-status-options > button {
+.task-status-options > :is(button, a) {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -8524,7 +8524,7 @@ button.stat-card:hover {
   margin: 0;
 }
 @media (max-width: 600px) {
-  .task-status-options > button {
+  .task-status-options > :is(button, a) {
     font-size: 13px;
     padding: 11px 9px;
   }

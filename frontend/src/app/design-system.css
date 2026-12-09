@@ -3035,7 +3035,13 @@ body,
   padding-top: 16px;
   grid-template-columns: minmax(0, 1fr);
 }
-:root .settings-page > .panel {
+.project-settings-column {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+}
+:root .settings-page > .panel,
+:root .project-settings-column > .panel {
   padding: clamp(16px, 2vw, 24px);
   margin: 0;
   min-width: 0;
@@ -4062,4 +4068,96 @@ body,
   .deadline-chart {
     margin-top: 16px;
   }
+}
+
+:root[data-theme="dark"] .logo.compact .brand-symbol {
+  content: url("/icons/sipi-dark-192.png");
+}
+
+:root .auth-login .auth-form h1 {
+  font: 700 clamp(1.65rem, 3vw, 2.5rem)/1.12 var(--display);
+  color: var(--text);
+  word-break: normal;
+  overflow-wrap: normal;
+  hyphens: none;
+  max-width: none;
+}
+
+:root .auth-login .auth-form > p {
+  overflow-wrap: anywhere;
+}
+:root .auth-login .auth-code-actions button,
+:root .auth-login .auth-switch a {
+  color: var(--text);
+  font-size: 0.875rem;
+}
+:root .auth-login .auth-code-actions button:disabled {
+  color: var(--muted);
+  opacity: 1;
+}
+:root .auth-login .auth-form input {
+  color: var(--text);
+  font-size: 1rem;
+}
+.code-cells {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(4px, 1vw, 8px);
+  width: min(100%, 22rem);
+}
+.code-cells > span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--control-line);
+  border-radius: var(--radius-control);
+  font-size: 1.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.code-cells:focus-within > span[data-active="true"] {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+:root .auth-form .code-cells input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.uploaded-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+.task-status-options > a:is(:hover, :focus-visible) {
+  background: var(--surface-soft);
+}
+
+.profile-form > h2 + .field {
+  margin-block-start: 24px;
+}
+
+.project-icon-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.project-icon-settings > h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+.project-icon-settings > .field {
+  margin: 0;
+  gap: 8px;
+}
+.project-icon-settings input[type="file"] {
+  min-width: 0;
+  max-width: 100%;
 }

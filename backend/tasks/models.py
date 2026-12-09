@@ -21,6 +21,7 @@ class WorkspaceUser(AbstractUser):
         choices=[("student", "Студент"), ("teacher", "Преподаватель"), ("staff", "Координатор")],
         default="student",
     )
+    avatar = models.TextField(blank=True)
     bio = models.TextField(max_length=500, blank=True, verbose_name="О себе")
 
     # Поля для одноразового кода
@@ -84,6 +85,8 @@ class WorkspaceUser(AbstractUser):
 
 
 class Project(models.Model):
+    symbol = models.CharField(max_length=20, default="projects")
+    icon_image = models.TextField(blank=True)
     name = models.CharField(max_length=255, verbose_name="Название проекта")
     description = models.TextField(blank=True, verbose_name="Описание")
     created_at = models.DateTimeField(auto_now_add=True)

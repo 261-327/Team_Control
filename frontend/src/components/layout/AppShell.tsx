@@ -1,4 +1,5 @@
 "use client";
+import { ProjectSymbol } from "@/components/ui";
 import { useInterfacePreference, useRailActions, useMenuPreference } from "@/lib/use-preference";
 import { isAssigned } from "@/lib/permissions";
 
@@ -391,7 +392,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     }}
                   >
                     <span className={`project-icon ${p.color}`}>
-                      <Icon name={p.symbol} />
+                      <ProjectSymbol project={p} />
                     </span>
                     <div>
                       <strong>{p.name}</strong>
