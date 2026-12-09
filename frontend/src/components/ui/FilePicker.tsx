@@ -76,7 +76,6 @@ export function FilePicker({
           setDragging(false);
           if (!disabled) pick(event.dataTransfer.files[0]);
         }}
-        {...aria}
       >
         {mode === "compact" ? (
           <>
