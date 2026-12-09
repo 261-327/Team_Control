@@ -455,7 +455,7 @@ export function TaskDetailView() {
                     <FilePicker
                       mode="compact"
                       label="Выбрать файл"
-                      aria-label="Прикрепить файл к комментарию"
+                      aria-label="Прикрепить файл к комментарию (до 3 МБ)"
                       accept={FILE_ACCEPT}
                       disabled={commentsAction.busy}
                       onFile={(file) => {
