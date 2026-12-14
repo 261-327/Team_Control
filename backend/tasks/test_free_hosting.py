@@ -98,14 +98,14 @@ class HostedAccessTests(TestCase):
             HTTP_X_CSRFTOKEN=self.csrf,
         )
 
-    def test_catalog_and_both_join_routes_are_closed(self):
+    def test_catalog_api_join_and_retired_html_join_are_closed(self):
         self.assertEqual(self.client.get("/api/directory/?q=Private").json()["projects"], [])
         role = {"profession": "other", "specialization": "", "customRole": "Student"}
         self.assertEqual(
             self.post(f"/api/projects/{self.project.pk}/join/", {"role": role}).status_code, 403
         )
         self.assertEqual(
-            self.client.get(f"/legacy/projects/{self.project.pk}/join/").status_code, 403
+            self.client.get(f"/legacy/projects/{self.project.pk}/join/").status_code, 404
         )
         self.assertEqual(
             self.client.post(
@@ -113,14 +113,14 @@ class HostedAccessTests(TestCase):
                 {"role": "other", "custom_role": "Student"},
                 HTTP_X_CSRFTOKEN=self.csrf,
             ).status_code,
-            403,
+            404,
         )
         self.assertFalse(
             Membership.objects.filter(project=self.project, user=self.outsider).exists()
         )
-        self.assertNotContains(
-            self.client.get("/legacy/projects/search/?q=Private"), self.project.description
-        )
+        response = self.client.get("/legacy/projects/search/?q=Private")
+        self.assertEqual(response.status_code, 404)
+        self.assertNotContains(response, self.project.description, status_code=404)
         self.assertEqual(self.client.get(f"/api/projects/{self.project.pk}/").status_code, 404)
 
     def test_correct_invitation_works_but_removed_user_cannot_self_rejoin(self):

@@ -64,7 +64,9 @@ docker compose --env-file .env.server -f compose.server.yaml -f compose.server-d
 - `/api/health/` — готовность приложения и базы;
 - `/api/` — Django API;
 - `/admin/` — админка Django со статическими файлами;
-- `/legacy/` — прежние Django-страницы для совместимости.
+
+Старый интерфейс `/legacy/` удалён и возвращает 404. Используй страницы Next.js
+и `/api/`; отдельного режима включения старых страниц больше нет.
 
 Если сегодня проверяете запуск по обычному HTTP и IP, укажи `http://IP:порт` в `FRONTEND_URL` и `CSRF_TRUSTED_ORIGINS`, IP без порта в `DJANGO_ALLOWED_HOSTS`, `COOKIE_SECURE=false` и нужный адрес в `SIPI_BIND_ADDRESS`. Для общего HTTPS-сервера оставь шлюз на loopback и `COOKIE_SECURE=true`.
 

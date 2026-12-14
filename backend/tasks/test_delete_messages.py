@@ -1,5 +1,4 @@
 from django.test import TestCase, Client, override_settings
-from django.utils import timezone
 from .models import WorkspaceUser, Project, Board, Column, Task, Comment, CommentNotification, Membership, AssistantThread, AssistantTurn
 
 @override_settings(ROOT_URLCONF='config.urls')

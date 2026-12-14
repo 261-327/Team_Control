@@ -35,6 +35,7 @@ from django.utils.encoding import force_bytes, force_str
 from django.utils.http import urlsafe_base64_encode, urlsafe_base64_decode
 from django.views.csrf import csrf_failure as default_csrf_failure
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_safe
 
 from .models import (
     Board,
@@ -1503,8 +1504,6 @@ def comments(request, task_id):
             ]
         }
 
-    from .models import CommentNotification
-
     with transaction.atomic():
         project = project_for(request.user, task.column.board.project_id, lock=True)
         comment = Comment.objects.create(
@@ -1762,6 +1761,7 @@ def invitation_detail(request, invitation_id):
     return {"snapshot": snapshot(request)}
 
 
+@require_safe
 def frontend_redirect(request, path=""):
     return redirect(
         settings.FRONTEND_URL

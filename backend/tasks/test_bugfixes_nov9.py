@@ -175,7 +175,7 @@ class ReportRegressionTests(TestCase):
             self.client.post(
                 f"/legacy/projects/{self.project.pk}/join/", {"role": "designer"}
             ).status_code,
-            403,
+            404,
         )
         self.assertFalse(
             Membership.objects.filter(project=self.project, user=self.stranger).exists()

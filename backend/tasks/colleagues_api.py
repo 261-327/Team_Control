@@ -1,4 +1,4 @@
-"""The Next.js profile uses the same colleague relationships as the Django pages."""
+"""Colleague relationships and invitations for the Next.js profile."""
 
 from datetime import timedelta
 from django.utils import timezone
