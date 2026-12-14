@@ -26,8 +26,9 @@ class Command(BaseCommand):
         if not settings.SPEECH_ENABLED or not settings.SPEECH_MODEL_PATH:
             raise CommandError("Укажите SPEECH_ENABLED=true и SPEECH_MODEL_PATH.")
         try:
-            import av, numpy, sherpa_onnx
-            from faster_whisper.vad import get_speech_timestamps
+            # Import probes fail early when optional speech dependencies are missing.
+            import av, numpy, sherpa_onnx  # noqa: F401
+            from faster_whisper.vad import get_speech_timestamps  # noqa: F401
         except ImportError as exc:
             raise CommandError("Установите requirements-speech.txt в окружение обработчика.") from exc
         for name, digest in MODEL_FILES.items():

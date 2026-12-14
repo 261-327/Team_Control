@@ -15,8 +15,8 @@ DEFAULT_FROM_EMAIL = "test@example.com"
 if os.environ.get("TEST_POSTGRES") != "1":
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": ":memory:"}}
 
-# Legacy tests use original hard-coded paths. API tests override this with config.urls.
-ROOT_URLCONF = "config.legacy_test_urls"
+# Tests use the production route table, without archived HTML aliases.
+ROOT_URLCONF = "config.urls"
 
 STORAGES = {
     "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
