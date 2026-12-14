@@ -16,7 +16,7 @@ from django.utils import timezone
 from .memberships import accessible
 from .models import MeetingRecording, SpeechWorker, Project, delete_private_file
 
-from .speech_service_manifest import MODEL_FILES
+from .speech_service_manifest import MODEL_FILES as MODEL_FILES
 
 
 def claim(worker):

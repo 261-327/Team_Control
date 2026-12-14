@@ -1,4 +1,4 @@
-"""Validation shared by the JSON API and archived Django pages."""
+"""Account and membership validation used by the JSON API."""
 
 from django import forms
 from django.contrib.auth.forms import UserCreationForm

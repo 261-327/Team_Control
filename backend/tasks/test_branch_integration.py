@@ -18,21 +18,24 @@ class BranchIntegrationTests(TestCase):
         ColleagueConnection.objects.create(user_low=self.owner, user_high=self.peer, requested_by=self.owner, status='accepted')
         self.client.force_login(self.owner)
 
-    def test_legacy_profile_and_api_share_accounts_and_invitation_models_coexist(self):
+    def test_api_profile_and_invitation_models_coexist_without_legacy_pages(self):
         email_invite = Invitation.objects.create(project=self.project, email=self.peer.email,
             created_by=self.owner, expires_at=timezone.now() + timedelta(days=7))
         colleague_invite = ProjectInvitation.objects.create(project=self.project, sender=self.owner, recipient=self.peer)
         self.assertEqual(list(self.project.invitations.all()), [email_invite])
         self.assertEqual(list(self.project.colleague_invitations.all()), [colleague_invite])
-        self.assertEqual(self.client.get('/legacy/profile/').status_code, 200)
+        self.assertEqual(self.client.get('/legacy/profile/').status_code, 404)
         response = self.client.patch('/api/profile/', '{"name":"Общее имя", "bio":"Общая информация"}', content_type='application/json')
         self.assertEqual(response.status_code, 200)
-        self.assertContains(self.client.get('/legacy/profile/'), 'Общая информация')
+        self.owner.refresh_from_db()
+        self.assertEqual(self.owner.bio, 'Общая информация')
+        self.assertEqual(self.owner.get_full_name(), 'Общее имя')
         self.client.force_login(self.peer)
-        self.assertContains(self.client.get('/legacy/profile/'), 'Shared project')
+        self.assertEqual(self.client.get('/legacy/profile/').status_code, 404)
+        self.assertEqual(self.client.get('/api/bootstrap/').json()['invitations'][0]['id'], str(email_invite.pk))
         self.assertEqual(self.client.get('/api/bootstrap/').json()['projects'], [])
 
-    def test_api_project_completion_is_visible_to_legacy_dashboard(self):
+    def test_api_project_completion_is_visible_to_bootstrap(self):
         response = self.client.post('/api/projects/',
             '{"name":"API project", "description":"", "role":{"profession":"designer", "specialization":"", "customRole":""}}',
             content_type='application/json')
@@ -40,4 +43,6 @@ class BranchIntegrationTests(TestCase):
         project = Project.objects.get(pk=response.json()['project']['id'])
         self.assertTrue(project.boards.get().columns.get(workflow_status='done').is_completed)
         self.assertFalse(project.boards.get().columns.get(workflow_status='todo').is_completed)
-        self.assertContains(self.client.get('/legacy/projects/'), 'API project')
+        names = {p['name'] for p in self.client.get('/api/bootstrap/').json()['projects']}
+        self.assertIn('API project', names)
+        self.assertEqual(self.client.get('/legacy/projects/').status_code, 404)

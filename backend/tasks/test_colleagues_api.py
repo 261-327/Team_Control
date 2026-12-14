@@ -34,7 +34,7 @@ class ColleaguesAPITests(TestCase):
         self.assertEqual((row['state'], row['name'], row['bio']), ('accepted', 'Иван', 'Backend'))
         self.assertNotContains(response, 'second@example.com')
         self.assertNotIn('password', row)
-        self.assertEqual(self.client.get('/legacy/profile/').context['colleagues'][0]['person'], self.second)
+        self.assertEqual(row['userId'], self.second.pk)
 
     def test_self_inactive_unknown_and_duplicate_requests(self):
         self.third.is_active = False; self.third.save()

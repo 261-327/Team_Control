@@ -61,7 +61,7 @@ class EmailChangeTests(TestCase):
         EmailChangeChallenge.objects.filter(user=self.user).update(attempts=0,expires_at=timezone.now()-timedelta(seconds=1))
         self.assertEqual(self.post('confirm/',{'code':code}).status_code,400)
     def test_resend_invalidates_old_and_delivery_rollback(self):
-        code=self.start()
+        self.start()
         self.assertEqual(self.post('',{'email':'next@example.test','password':'Test-pass-735!'}).status_code,429)
         EmailChangeChallenge.objects.filter(user=self.user).update(resend_at=timezone.now()-timedelta(seconds=1))
         with patch('tasks.email_change_api.send_mail',side_effect=OSError('private provider error')):
