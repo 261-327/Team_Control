@@ -1480,10 +1480,31 @@ body,
   border-top: 4px solid var(--accent);
 }
 :root .task-detail-page > .task-result[aria-label="Назначение задачи"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
   margin-inline: 0;
 }
+:root
+  .task-detail-page
+  > .task-result[aria-label="Назначение задачи"]
+  > :is(h2, .field, .btn, .field-hint) {
+  margin: 0;
+}
+.task-result[aria-label="Назначение задачи"] > .btn {
+  justify-self: start;
+}
+.task-result[aria-label="Назначение задачи"] > .field-hint {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.task-result[aria-label="Назначение задачи"] > .field-hint > p {
+  flex-basis: 100%;
+  margin: 0;
+}
 :root .task-detail-page > .task-result[aria-label="Назначение задачи"] > p {
-  margin: 8px 0 0;
+  margin: 0;
   color: var(--muted);
   font: 400 1rem/1.5 var(--font-sans);
 }
@@ -4223,13 +4244,17 @@ body,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px 12px;
-  margin-block: 16px;
-  padding: 8px 12px;
-  border: 1px solid var(--control-line);
+  gap: 12px;
+  margin-block: 20px;
+}
+:root .profile-colleagues .profile-colleague-row {
+  padding: 12px;
+  border: 0;
   border-radius: var(--radius-control);
-  font-weight: 600;
+  background: var(--surface-soft);
+}
+.profile-colleague-row + .profile-colleague-row {
+  margin-top: 8px;
 }
 .profile-account input[type="file"]:not(.file-picker__input) {
   width: 100%;
@@ -4338,12 +4363,6 @@ body,
 }
 :root .file-picker__action {
   flex: 0 0 auto;
-  padding: 9px 13px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  font-size: 0.875rem;
-  font-weight: 600;
 }
 @media (max-width: 520px) {
   :root .file-picker--dropzone .file-picker__control {

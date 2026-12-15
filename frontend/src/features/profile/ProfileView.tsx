@@ -146,15 +146,15 @@ export function ProfileView() {
           >
             <h2 id="profile-account-title">Данные аккаунта</h2>
             <div className="profile-avatar-control">
-              <span>Аватар</span>
+              <Avatar user={user} size="md" />
               <Button
                 type="button"
-                variant="secondary"
+                variant="primary"
                 aria-label="Изменить аватар"
                 aria-haspopup="dialog"
                 onClick={() => setAvatarOpen(true)}
               >
-                Изменить
+                Изменить аватар
               </Button>
             </div>
             {avatarOpen && (

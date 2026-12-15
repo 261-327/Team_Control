@@ -21,10 +21,13 @@ class ColleaguesAPITests(TestCase):
         return ColleagueConnection.objects.get()
 
     def test_request_accept_and_private_profile_fields(self):
+        self.second.avatar = 'data:image/webp;base64,AAAA'
+        self.second.save(update_fields=['avatar'])
         link = self.send()
         row = self.client.get('/api/colleagues/').json()['colleagues'][0]
         self.assertEqual(row['state'], 'outgoing')
         self.assertEqual(row['bio'], '')
+        self.assertEqual(row['avatar'], '')
         self.client.force_login(self.second)
         self.assertEqual(self.client.get('/api/colleagues/').json()['colleagues'][0]['state'], 'incoming')
         self.assertEqual(self.post(f'{link.pk}/respond/', {'action':'accept'}).status_code, 200)
@@ -32,6 +35,7 @@ class ColleaguesAPITests(TestCase):
         response = self.client.get('/api/colleagues/')
         row = response.json()['colleagues'][0]
         self.assertEqual((row['state'], row['name'], row['bio']), ('accepted', 'Иван', 'Backend'))
+        self.assertEqual(row['avatar'], self.second.avatar)
         self.assertNotContains(response, 'second@example.com')
         self.assertNotIn('password', row)
         self.assertEqual(row['userId'], self.second.pk)
