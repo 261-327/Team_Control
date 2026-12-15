@@ -8804,18 +8804,9 @@ button.stat-card:hover {
   margin-bottom: 12px;
 }
 .profile-colleague-add > summary {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
+  width: 100%;
   list-style: none;
   cursor: pointer;
-  padding: 10px;
-  border: 1px dashed var(--control-line);
-  border-radius: var(--radius-control);
-  color: var(--text);
-  font-size: 0.875rem;
-  font-weight: 600;
 }
 .profile-colleague-add > summary::marker,
 .profile-colleague-menu > summary::marker {
@@ -8875,17 +8866,6 @@ button.stat-card:hover {
 .profile-colleague-profile:hover .profile-colleague-person strong {
   text-decoration: underline;
   text-underline-offset: 3px;
-}
-.profile-colleague-avatar {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  flex-shrink: 0;
-  border-radius: var(--radius-control);
-  background: #eee8ff;
-  color: #7761ba;
-  font-size: 13px;
 }
 .profile-colleague-person {
   display: grid;

@@ -35,6 +35,7 @@ def colleague_list(user):
         result.append({
             'id': link.pk, 'userId': person.pk, 'username': person.username,
             'name': person.get_full_name() or person.username,
+            'avatar': person.avatar if state == 'accepted' else '',
             'bio': person.bio if state == 'accepted' else '', 'state': state,
             'projectIds': member_projects.get(person.pk, []),
             'pendingProjectIds': pending_projects.get(person.email.lower(), []) if state == 'accepted' else [],

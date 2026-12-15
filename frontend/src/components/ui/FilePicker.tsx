@@ -95,7 +95,7 @@ export function FilePicker({
                   : "или нажмите, чтобы выбрать на устройстве"}
               </span>
             </span>
-            <span className="file-picker__action">Выбрать файл</span>
+            <span className="file-picker__action btn btn-primary">Выбрать файл</span>
           </>
         )}
       </button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Button, Field, FormError, Modal } from "@/components/ui";
+import { Avatar, Button, Field, FormError, Modal } from "@/components/ui";
 import { Icon } from "@/components/ui/Icon";
 
 type Colleague = {
@@ -9,6 +9,7 @@ type Colleague = {
   userId: number;
   username: string;
   name: string;
+  avatar?: string;
   bio: string;
   state: "accepted" | "incoming" | "outgoing";
   projectIds: number[];
@@ -151,7 +152,7 @@ export function ColleaguesView() {
         <span className="profile-colleagues-count">{colleagues.length}</span>
       </div>
       <details className="profile-colleague-add">
-        <summary>
+        <summary className="btn btn-secondary">
           <Icon name="plus" size={16} /> Добавить коллегу
         </summary>
         <form
@@ -220,9 +221,7 @@ export function ColleaguesView() {
             onClick={() => setSelected(row)}
             className="profile-colleague-profile"
           >
-            <span aria-hidden="true" className="profile-colleague-avatar">
-              {row.username.slice(0, 1).toUpperCase()}
-            </span>
+            <Avatar user={row} size="md" />
             {person(row)}
           </button>
           <details className="profile-colleague-menu">

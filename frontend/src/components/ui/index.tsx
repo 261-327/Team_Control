@@ -48,7 +48,13 @@ export function IconButton({
     </button>
   );
 }
-export function Avatar({ user, size = "sm" }: { user?: User; size?: "xs" | "sm" | "md" | "lg" }) {
+export function Avatar({
+  user,
+  size = "sm",
+}: {
+  user?: Pick<User, "name" | "avatar"> & Partial<Pick<User, "color">>;
+  size?: "xs" | "sm" | "md" | "lg";
+}) {
   return (
     <span
       className={`avatar avatar-${size} ${user?.color || "neutral"}`}
